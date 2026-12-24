@@ -270,10 +270,12 @@ function map(ps){
  for(const{x,d,l}of ps){const[a,b]=P(...oval(Math.min(d,2560),117+l*1.1));g.fillStyle=CAP[x.h.fr][0];g.strokeStyle='#0009';g.lineWidth=.8;g.beginPath();g.arc(a,b,3.4,0,7);g.fill();g.stroke()}
  g.fillStyle='#3a0d1d';g.font='700 13px "Zen Kaku Gothic New",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ゴール',...P(-90,55));
 }
-let cam=0;
+let cam=0,off=0,camOf=null;
 function paint(){
  if(!W||!R)return;const ps=R.hs.map(x=>{const[d,l,v]=at(x,clock);return{x,d,l,v}}),lead=Math.max(...ps.map(p=>p.d)),me=ps.find(p=>p.x.h.i===+S.cam);
- const vw=Math.max(34,Math.min(60,W/15)),k=W/vw,to=me?Math.min(me.d+vw*.33,lead+2,2508):Math.min(lead,2508);cam=Math.abs(cam-to)>30||!playing?to:cam+(to-cam)*.15;
+ const vw=Math.max(34,Math.min(60,W/15)),k=W/vw,to=me?Math.min(me.d+vw*.33,lead+2,2508):Math.min(lead,2508);// 普段は遅れなしで追い、追う馬を切り替えたときだけ滑らかに移る
+ if(S.cam!==camOf){off=playing?cam-to:0;camOf=S.cam}else off=playing&&Math.abs(off)>.05?off*.88:0;
+ cam=to+off;
  const X=d=>W*.86+(d-cam)*k,hz=HT*.45,tb=HT*.94;
  let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,'#ee8f82');gr.addColorStop(.6,'#ffc596');gr.addColorStop(1,'#ffe3ad');g.fillStyle=gr;g.fillRect(0,0,W,hz+1);
  g.fillStyle='#fff3cf66';g.beginPath();g.arc(W*.44,hz*.6,HT*.11,0,7);g.fill();g.fillStyle='#fff6da';g.beginPath();g.arc(W*.44,hz*.6,HT*.07,0,7);g.fill();
@@ -333,6 +335,6 @@ $('pick').onclick=e=>{const b=e.target.closest('button');if(b){view=+b.dataset.v
 $('reset').onclick=()=>{const{speed,cam}=S;S={...fresh(),speed,cam};save();form();monte()};
 const boot=d=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}load(d?.S);form();race(d?.seed??rand());monte();ro.observe(cv);if(still)finish();requestAnimationFrame(tick)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,seed}));hot?.ready?hot.ready(boot):boot(hot?.data);
-window.__sim={get R(){return R},seek:t=>{playing=false;clock=t;paint()}};
+window.__sim={get x(){const d=R.hs.map(x=>at(x,clock)[0]),vw=Math.max(34,Math.min(60,W/15)),i=R.hs.findIndex(x=>x.h.i===+S.cam);return{t:clock,win:R.win,x:.86+((i<0?Math.max(...d):d[i])-cam)/vw}},get R(){return R},seek:t=>{playing=false;clock=t;paint()}};
 }
 </script></body></html>

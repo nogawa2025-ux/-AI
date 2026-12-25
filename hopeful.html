@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ホープフルS2026シミュレーター</title>
+<meta name="claude:search" content="第43回ホープフルステークス(2026年12月26日・中山芝2000m)の確定枠順17頭を同時に走らせる競馬シミュレーター。レース映像、隊列図による位置取り、通過順・上がり3F・区間ラップ付きの着順表、JRA公式成績による全馬の近走ラップ、4000回試行の勝率を表示。オッズ、脚質、評価、馬場、内側の傷み、ペースを変えて試せる。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1016);--ink:light-dark(#2a1019,#fbeef0);--sub:light-dark(#74515d,#cba9b3);--line:light-dark(#ecd9de,#46303a);--tint:light-dark(#fdf0ef,#2a1821);--red:light-dark(#b3123c,#ff6f8c);--mid:light-dark(#e58a9c,#a33a56);--low:light-dark(#f6d3d9,#5b2b3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.band{padding:28px max(16px,calc((100vw - 1180px)/2))}
+header{background:#8f0f33;color:#fff;padding-block:20px 18px}
+h1{font:400 clamp(28px,5.4vw,46px)/1.1 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0 0 6px}
+h2{font:400 clamp(21px,3vw,28px)/1.25 "Dela Gothic One","Zen Kaku Gothic New",sans-serif;margin:0 0 6px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 12px;max-width:46em}header p{margin:0}.sub{color:var(--sub);font-size:14px}
+#stage{position:relative;background:#f0a37c}canvas{display:block;width:100%;height:clamp(320px,46vw,470px)}
+#hud{position:absolute;left:max(16px,calc((100vw - 1180px)/2));top:12px;color:#3a0d1d;font-weight:700;line-height:1.25}
+#hud b{display:block;font:400 clamp(24px,4vw,38px)/1.1 "Dela Gothic One",sans-serif;font-variant-numeric:tabular-nums}
+#ctl{background:var(--tint);padding-block:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--sub);background:var(--bg);color:var(--ink);padding:6px 12px}
+button{cursor:pointer;font-weight:700}button.go{background:#b3123c;border-color:#b3123c;color:#fff;padding-inline:24px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label{font-size:13px;color:var(--sub);display:grid;gap:2px}
+#order{display:flex;gap:5px;overflow-x:auto;padding-bottom:12px;align-items:center;min-height:46px}
+.cap{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:5px;font-weight:700;font-size:15px;border:1px solid #0004;font-variant-numeric:tabular-nums}
+#pick{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 10px;margin:0 -3px}#pick button{flex:none;padding-inline:14px}#pick [aria-pressed=true]{background:#b3123c;border-color:#b3123c;color:#fff}#pick :disabled{opacity:.4;cursor:default}
+#form{position:relative;height:230px;background:linear-gradient(#a6a052,#6d8a3b);border-bottom:5px solid #fff;outline:1px solid var(--line);overflow:hidden}
+#form .cap{position:absolute;transform:translate(50%,-50%)}#form .tk{position:absolute;inset:0 auto 0 auto;border-left:1px dashed #fff9}
+#ax{position:relative;height:24px;font-size:13px;color:var(--sub)}#ax span{position:absolute;transform:translateX(50%);white-space:nowrap}#ax span:first-child{transform:none}
+#call{font-weight:700;margin:0 0 8px;min-height:1.6em}#ev{position:relative;height:54px;margin-top:14px;border-bottom:2px solid var(--sub)}#elev{width:100%;height:100%;display:block}#now{position:absolute;top:0;bottom:0;border-left:3px solid var(--red)}
+table{border-collapse:collapse;width:100%}th{font-size:13px;font-weight:500;color:var(--sub);text-align:left;white-space:nowrap}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}.pt th:nth-child(n+2){text-align:right}.pt{margin-bottom:8px}.scroll{overflow-x:auto}#res tr:first-child td{background:var(--tint)}
+#rs th:nth-child(1),#rs th:nth-child(n+5){text-align:right}#laps{display:flex;gap:3px;align-items:end;margin:44px 0 12px}#laps li{display:grid;justify-items:stretch;text-align:center;font-size:13px}#laps i{background:var(--red);display:block}#laps small{font-size:13px;color:var(--sub)}
+.num{text-align:right}th.num{text-align:right}.tight td,.tight th{padding-right:12px}#laps .lb{position:relative;display:block}#laps .lb b{position:absolute;left:0;right:0;bottom:0;color:var(--bg);line-height:22px}#laps u{position:absolute;left:0;right:0;border-top:3px solid var(--ink)}
+#baba dl{margin:0 0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 36px}#baba dl div{border-top:1px solid var(--line);padding:12px 0}#baba dt{font-weight:700;color:var(--red)}#baba dd{margin:0}#baba a{color:inherit}
+.lmw{font-size:13px;color:var(--sub);margin-bottom:12px}.lmw p{display:flex;justify-content:space-between;max-width:none;margin:4px 0 0}#lm{position:relative;height:260px;background:var(--tint);border-bottom:2px solid var(--sub);margin:4px 0}#lm .cap{position:absolute;transform:translate(-50%,-50%)}#lm>i{position:absolute;left:0;right:0;border-top:1px dashed var(--sub)}
+@media(max-width:620px){.nm{display:none}}#rl td{border:0;padding-block:4px}#rl .top td{border-top:1px solid var(--line);padding-top:9px}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:40px}
+ol{list-style:none;margin:0;padding:0}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+#prob li{display:grid;grid-template-columns:28px minmax(0,10.5em) minmax(0,1fr) 3.6em 4.6em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+#prob b,#prob small{display:block;line-height:1.3}#prob small{color:var(--sub);font-size:13px}
+.bar{position:relative;height:20px;background:var(--tint)}.bar i{position:absolute;inset:0 auto 0 0}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--sub);margin-bottom:8px}.key i{display:inline-block;width:12px;height:12px;margin-right:5px}
+.combo li{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.combo .num{margin-left:auto;font-weight:700}
+#set{background:var(--tint)}
+#edit{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 36px}
+#edit li{padding:14px 0;border-bottom:1px solid var(--line)}
+#edit .hd{display:flex;gap:10px;align-items:center;margin-bottom:8px}#edit .hd small{display:block;color:var(--sub);font-size:13px;line-height:1.35}
+#edit .hd label{margin-left:auto;display:flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap}
+#edit input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:#b3123c}
+.f{display:grid;align-items:end;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.f input,.f select{width:100%;padding-inline:6px}
+.out{opacity:.45}
+@media(max-width:620px){#laps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:36px 3px}.scroll .name{position:sticky;left:0;background:var(--bg)}#res tr:first-child .name{background:var(--tint)}}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){#prob li{grid-template-columns:28px minmax(0,1fr) 3.4em 4.4em}#prob .bar{grid-column:2/-1;grid-row:2;height:12px}}
+</style></head><body>
+<header class="band"><h1 style="word-break:keep-all">ホープフルS2026<wbr>シミュレーター</h1><p>第43回 12月26日(土) 15時45分発走 中山 芝2000m 右回り、確定枠順の2歳馬17頭</p></header>
+<div id="stage"><canvas id="cv" role="img" aria-label="中山競馬場を走る17頭のアニメーション"></canvas><div id="hud"><span id="where">スタート</span> <span id="clock">0:00.0</span><b id="left">2000m</b></div></div>
+<section id="ctl" class="band"><p id="call" aria-live="polite"></p><div id="order" aria-label="現在の順位"></div>
+<div class="row"><button class="go" id="go">新しくレースを走らせる</button><button id="again">同じレースを再生</button><button id="skip">結果まで飛ばす</button>
+<label>再生速度<select id="speed"><option value="1">等倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label>
+<label>馬場<select id="going"><option value="auto">予報から(稍重中心)</option><option value="0">良</option><option value="1">稍重</option><option value="2">重</option><option value="3">不良</option></select></label>
+<label>内側の傷み<select id="wear"><option value="0">なし</option><option value="1">あり(JRA発表)</option><option value="2">ひどい</option></select></label>
+<label>ペース<select id="pace"><option value="auto">脚質から自動</option><option value="-0.8">スロー</option><option value="0">平均</option><option value="0.8">ハイ</option></select></label>
+<label>能力の基準<select id="base"><option value="lap">オッズ+近走ラップ</option><option value="0.5">オッズと展開を半々</option><option value="1">オッズに合わせる</option><option value="0">展開を重視</option></select></label>
+<label>カメラ<select id="cam"></select></label></div></section>
+<section class="band" style="padding-bottom:0"><h2>位置取り</h2><p class="sub" id="finfo"></p><div id="pick" role="group" aria-label="見る地点"></div><div id="form" role="img" aria-label="隊列図"></div><div id="ax"></div><div id="ev"><svg id="elev" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"></svg><i id="now"></i></div><p class="sub">コースの高低差と先頭の位置。左端がスタート、右端がゴールです。スタート直後とゴール前の2回、急坂を上ります。</p></section>
+<section class="band" id="rs"><h2>このレースの結果</h2><p class="sub" id="rinfo"></p><div id="rbox" hidden><div class="scroll"><table><thead><tr><th>着</th><th>馬番</th><th class="name">馬名</th><th>騎手</th><th>タイム</th><th>着差</th><th>通過順</th><th>上がり3F</th><th>距離ロス</th><th>進路の詰まり</th></tr></thead><tbody id="res"></tbody></table></div>
+<h3 style="margin-top:28px">ラップタイム</h3><ol id="laps"></ol><p class="sub" id="linfo"></p><h3 style="margin-top:28px">全馬の区間ラップ</h3><p class="sub">見出しはスタートからの距離(m)。赤字はその区間で最も速かった馬です。</p><div class="scroll"><table class="tight"><thead id="hl"></thead><tbody id="hb"></tbody></table></div></div></section>
+<section class="band two" style="padding-top:0"><div><h2>4000回走らせたときの成績</h2><p class="sub" id="prog"></p><div class="key"><span><i style="background:var(--red)"></i>1着</span><span><i style="background:var(--mid)"></i>2着以内</span><span><i style="background:var(--low)"></i>3着以内</span><span>右の数字は勝率と、勝率から逆算した適正オッズ</span></div><ol id="prob"></ol></div>
+<div><h3>ペース別の勝率</h3><table class="pt"><thead><tr><th>馬</th><th>スロー</th><th>平均</th><th>ハイ</th></tr></thead><tbody id="pp"></tbody></table><p class="sub" id="pn"></p>
+<h3>出やすい馬連</h3><ol id="q" class="combo"></ol><h3 style="margin-top:22px">出やすい3連複</h3><ol id="t" class="combo"></ol></div></section>
+<section class="band" id="baba" style="padding-top:0"><h2>馬場と天気</h2><p>12月25日(金)午後に確認した内容です。26日の朝にJRAの発表が更新されます。</p><dl><div><dt>いまの馬場</dt><dd>25日(金)正午の発表で、<b>芝は重</b>。天候は雨です。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>芝の硬さと水分</dt><dd>25日10時30分のクッション値は<b>7.7で「やや軟らかめ」</b>、含水率はゴール前14.0%、4コーナー15.0%。先週のクッション値は9.4〜9.7でした。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/cushion/">JRA</a></span></dd></div><div><dt>芝の傷み</dt><dd>コース全体の内側に傷みがあり、<b>3コーナーから正面直線の内側は特に目立つ</b>と発表。Aコースです。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>雨の量</dt><dd>24日(木)21.5mm、25日は正午までに4.0mm。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>当日の天気</dt><dd>25日13時の発表では、雨は25日の夜にやむ見込み。<b>26日(土)は晴れて昼過ぎからくもり</b>、降水確率は10%です。 <span class="sub">出典 <a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=120000">気象庁</a></span></dd></div><div><dt>過去5年の馬場</dt><dd>2021〜2025年はすべて良馬場でした。勝ちタイムは2分0秒2〜2分1秒5です。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/">JRA 出馬表と成績</a></span></dd></div><div><dt>重い芝での実績</dt><dd>スタースポットは同じ中山2000mの芙蓉Sを重馬場で勝利。デアグランツ、ポルトブルー、キャピタルストーンも重馬場で勝っています。ショウナンガレオンは稍重の札幌2歳Sを1秒0差で勝ちました。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/">JRA 出馬表と成績</a></span></dd></div><div><dt>良馬場しか知らない馬</dt><dd>ノヴァヴェローチェ、オンユアマークス、サトノセブンス、ベルウッドディープ、オンザボー、ショウナンバトレニ、ソブリオの7頭です。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/">JRA 出馬表と成績</a></span></dd></div></dl>
+<h3>シミュレーションへの反映</h3><p>初期値の「予報から」は、良1割、稍重5割、重4割で走らせます。いまは重で、雨がやんでから発走まで1日もないためです。「内側の傷み」は、3コーナーから正面直線を中心に、内の2頭分ほどを通る馬が余計に脚を使い、騎手も少し外を選ぶ設定です。道悪の「得意」は「重い芝での実績」の5頭に付けました。割合と影響の大きさは仮の値です。当日朝の発表が出たら、上の「馬場」を選び直してください。</p></section>
+<section class="band" id="lapsec" style="padding-top:0"><h2>近走の実測ラップ</h2><p>各馬の走破タイムと上がり3Fを、同じレースのラップと比べました。この位置と末脚を、シミュレーションの位置取りと直線の伸びに使っています。</p>
+<div class="lmw"><span>末脚が速い</span><div id="lm" role="img" aria-label="横軸が残り600mでの位置、縦軸が末脚の速さの分布図。数値は下の表にあります"></div><span>末脚が遅い</span><p><span>先頭に近い</span><span>残り600mでの位置</span><span>後方</span></p></div>
+<p class="sub">後ろにいた馬ほど上がりは速く出るため、縦軸ではその分を差し引いています。走数の少ない馬は中央寄りになります。重なる馬は少しずらしています。</p>
+<div class="scroll"><table><thead><tr><th class="name">馬番</th><th class="nm">馬名</th><th>レース</th><th>距離と馬場</th><th class="num">着順</th><th class="num">タイム</th><th class="num">上がり3F</th><th class="num">残り600mの差</th><th class="num">先頭ラップ比</th><th>通過順</th></tr></thead><tbody id="rl"></tbody></table></div>
+<p class="sub" style="margin-top:12px">「残り600mの差」は先頭から何秒後ろにいたか、「先頭ラップ比」はそこから先頭のラップを何秒上回ったかです。数値はすべてJRAの公式成績から計算しました。</p></section>
+<section class="band" id="set"><h2>出走馬の設定を変える</h2>
+<p>変更すると4000回の試行をすぐにやり直します。本番のオッズが出たら書き換えてください。「評価」は自分の見立てで、+1ごとに約0.1秒速くなります。</p>
+<p><button id="reset">すべて初期値に戻す</button></p><ol id="edit"></ol></section>
+<section class="band"><h2>計算のしくみと注意</h2>
+<p>着順を先に決めるのではなく、全馬を0.5秒刻みで同時に走らせています。各馬は脚質に応じた位置を取りに行き、速く走るほどスタミナを大きく消耗します。前に馬がいれば風よけで楽になりますが、詰まれば減速し、外へ出せばコーナーで長い距離を走ります。残り700m前後から、残ったスタミナに応じて末脚を使います。</p>
+<p>地力は想定オッズから求め、初期値の「オッズ+近走ラップ」では、勝ち馬とのタイム差(レースの格と走数で調整)も加えています。「オッズに合わせる」は標準条件での勝率が想定オッズの支持率とほぼ同じになる設定、「展開を重視」は枠と脚質の有利不利をそのまま出す設定です。</p>
+<p>逃げ馬の刻むペースと坂の影響は、2021〜2025年のホープフルSの平均ラップ(12.5-11.1-12.2-12.6-12.5-12.2-12.1-12.0-11.7-11.9)に近づくように調整しました。</p>
+<p>近走ラップは17頭の全レースをJRAの公式成績から取りました。ただし2歳馬なので、多くは1〜3走しかありません。ソブリオとダノンカンタービレは新馬戦の1走だけです。新馬や未勝利戦は相手の強さが分からないため、割り引いて使っています。</p>
+<p>スタミナの消耗などの係数は仮の値で、実測から推定したものではありません。適正オッズが想定オッズより低くても、買えば得という意味にはなりません。</p>
+<p>想定オッズはnetkeibaの予想(12月22日時点、枠順が決まる前)です。イドムの値だけ見つからなかったため、150倍と仮置きしました。脚質は近走の通過順から決めました。</p>
+<p class="sub">コースの形と高低差は模式的なものです。実際の結果を予測・保証するものではありません。馬券は20歳になってから、無理のない範囲で。</p></section>
+<script id="engine">
+// ===== レースエンジン: 0.5秒刻みで全馬を同時に動かす =====
+const DIST=2000,OFF=500,DT=.5,V0=16.7,KP=4.2,LW=1.15; // KP: 速さに対する消耗の強さ, LW: 1頭分の幅(m), OFF: 2500mのスタートから数えた位置とのずれ
+// ===== 近走の実測データ(2026年、JRAの公式成績) =====
+// [レース, 距離, 勝ちタイム, レース上がり3F, 格の補正(秒), 馬場]
+const RACE={r0:["11/28 京都 京都2歳S",2000,120.1,36.9,0,"良"],r1:["7/26 札幌 新馬",1800,108.2,34.5,0.8,"良"],r2:["11/23 東京 東スポ2歳S",1800,107.1,33.2,-0.1,"良"],r3:["10/11 京都 未勝利",2000,119.1,35.2,0.8,"良"],r4:["6/14 阪神 新馬",1800,108.3,33.2,0.8,"良"],r5:["8/15 札幌 コスモス賞",1800,108.7,35.3,0.4,"良"],r6:["7/12 函館 新馬",1800,110.4,36.2,0.8,"重"],r7:["9/5 札幌 札幌2歳S",1800,110.3,36.3,0.2,"稍重"],r8:["7/5 函館 新馬",1800,107.6,34.9,0.8,"良"],r9:["12/12 阪神 エリカ賞",2000,122.0,34.9,0.5,"良"],r10:["11/15 京都 黄菊賞",2000,123.1,35.3,0.5,"重"],r11:["10/4 京都 新馬",2000,121.8,35.3,0.8,"良"],r12:["12/5 中京 未勝利",2000,121.1,35.1,0.8,"良"],r13:["11/22 京都 新馬",1800,107.8,34.2,0.8,"良"],r14:["11/30 東京 ベゴニア賞",1600,94.3,35.0,0.5,"良"],r15:["10/10 東京 サウジRC",1600,94.4,34.3,0.1,"良"],r16:["6/14 東京 新馬",1600,95.8,34.1,0.8,"良"],r17:["10/10 京都 紫菊賞",2000,119.4,34.2,0.5,"良"],r18:["7/5 小倉 新馬",1800,112.0,36.4,0.8,"重"],r19:["11/15 東京 未勝利",1800,108.0,34.9,0.8,"良"],r20:["8/15 札幌 未勝利",1800,109.1,36.2,0.8,"良"],r21:["8/2 札幌 新馬",1800,110.8,35.5,0.8,"良"],r22:["10/17 東京 アイビーS",1800,107.7,34.0,0.3,"良"],r23:["9/22 中山 未勝利",1800,109.6,37.5,0.8,"重"],r24:["7/11 福島 未勝利",1800,107.6,35.6,0.8,"良"],r25:["6/21 東京 新馬",1800,110.5,34.1,0.8,"稍重"],r26:["9/26 中山 芙蓉S",2000,125.2,37.4,0.4,"重"],r27:["7/4 福島 新馬",1800,109.0,35.8,0.8,"良"],r28:["9/12 阪神 未勝利",2000,121.5,34.5,0.8,"良"],r29:["8/9 中京 新馬",2000,123.6,33.9,0.8,"良"],r30:["6/27 函館 新馬",1200,69.8,35.4,0.8,"稍重"],r31:["10/25 京都 新馬",1800,112.0,34.2,0.8,"稍重"],r32:["11/14 京都 新馬",2000,119.6,34.1,0.8,"良"],r33:["11/22 東京 未勝利",1800,108.6,34.4,0.8,"良"],r34:["8/22 新潟 未勝利",1800,108.9,33.0,0.8,"良"],r35:["6/21 東京 新馬",1400,85.4,33.6,0.8,"稍重"],r36:["11/21 福島 未勝利",1800,112.4,37.8,0.8,"稍重"],r37:["8/29 札幌 未勝利",1800,112.5,36.2,0.8,"稍重"],r38:["8/8 札幌 新馬",1800,111.3,35.2,0.8,"稍重"]};
+// 馬番ごとに [レース, 着順, 走破タイム, 上がり3F, 通過順]
+const RUNS=[[["r0",2,120.1,35.3,"4-4-3-3"],["r1",1,108.2,34.4,"2-2-2-1"]],[["r2",1,107.1,32.5,"12-9-10"],["r3",1,119.1,34.6,"5-5-5-5"],["r4",3,108.6,33.1,"2-2"]],[["r5",1,108.7,34.7,"6-6-6-3"],["r6",1,110.4,35.0,"9-10-8-6"]],[["r2",2,107.1,32.6,"7-8-8"],["r7",1,110.3,35.9,"2-2-2-2"],["r8",1,107.6,34.5,"3-3-2-2"]],[["r9",5,122.4,34.2,"10-11-11-11"],["r10",4,123.2,34.9,"9-9-7-7"],["r11",1,121.8,34.5,"12-11-10-8"]],[["r12",1,121.1,34.3,"8-8-7-8"],["r13",3,108.5,34.2,"6-5"]],[["r14",3,94.7,34.2,"7-7"],["r15",5,94.8,34.3,"5-5"],["r16",1,95.8,33.9,"4-3"]],[["r0",5,121.1,37.1,"2-2-2-2"],["r17",5,119.8,34.3,"3-3-3-3"],["r18",1,112.0,36.4,"1-1-1-1"]],[["r19",1,108.0,34.0,"8-9-10"],["r20",2,109.1,35.7,"4-4-4-3"],["r21",3,111.2,35.6,"3-4-6-2"]],[["r22",1,107.7,33.8,"2-3-3"],["r23",1,109.6,37.0,"3-3-3-3"],["r24",2,107.8,35.6,"2-4-4-2"],["r25",2,110.7,34.0,"2-3-4"]],[["r26",1,125.2,36.8,"5-5-5-3"],["r27",1,109.0,35.5,"3-2-3-2"]],[["r0",3,120.4,35.4,"5-5-6-6"],["r28",1,121.5,34.2,"2-2-3-2"],["r29",2,123.8,33.6,"3-3-3-4"]],[["r15",1,94.4,33.4,"9-9"],["r5",2,108.7,35.0,"3-3-3-3"],["r30",1,69.8,34.8,"5-4"]],[["r31",1,112.0,34.0,"3-3"]],[["r32",1,119.6,33.6,"7-5-4-5"]],[["r33",1,108.6,33.8,"5-3-3"],["r34",3,109.1,32.9,"3-3"],["r35",6,86.8,34.1,"7-7"]],[["r36",1,112.4,37.3,"6-6-8-11"],["r7",6,111.7,36.7,"7-6-7-6"],["r37",2,112.8,36.1,"4-3-3-3"],["r38",5,111.8,35.4,"5-4-5-4"]]];
+// 残り600m地点で先頭から何秒後ろか(back)と、そこから先頭のラップを何秒上回ったか(gain)
+const split=([c,,t,l])=>{const[,,w,r]=RACE[c];return l==null||r==null?null:{back:Math.max(0,t-l-(w-r)),gain:r-l}};
+// 後ろにいた馬ほど上がりは速く出るので、位置から見込まれる分を回帰で引いた残りを末脚指数とする
+const LAP=(()=>{const all=RUNS.flat().map(split).filter(Boolean),m=k=>all.reduce((a,x)=>a+x[k],0)/all.length,mb=m('back'),mg=m('gain'),sl=all.reduce((a,x)=>a+(x.back-mb)*(x.gain-mg),0)/all.reduce((a,x)=>a+(x.back-mb)**2,0);
+ const L=RUNS.map(rs=>{const v=rs.map(split).filter(Boolean),n=v.length,av=f=>n?v.reduce((a,x)=>a+f(x),0)/n:null;
+  return{n,back:av(x=>Math.min(1.8,x.back)),kick:n?av(x=>x.gain-mg-sl*(x.back-mb))*n/(n+1.5):0,mar:rs.reduce((a,x)=>a+Math.min(2,x[2]-RACE[x[0]][2])+RACE[x[0]][4],0)/rs.length*1,rn:rs.length}});
+ const mm=L.reduce((a,x)=>a+x.mar,0)/RUNS.length;L.forEach(x=>x.tm=-(x.mar-mm)*x.rn/(x.rn+2));L.sl=sl;return L})();
+const LAP25=[12.5,11.1,12.2,12.6,12.5,12.2,12.1,12,11.7,11.9]; // 2021〜2025年のホープフルSの平均ラップ
+const CRUISE=[12.5,10.6,12.2,12.5,12.4,12.2,12.1,12,11.9,12.1]; // 逃げ馬が刻む基準ラップ
+const cruise=d=>{const x=Math.max(1,(d-100)/200),i=Math.min(8,Math.floor(x)),q=Math.min(1,x-i);return 200/(CRUISE[i]+(CRUISE[i+1]-CRUISE[i])*q)};
+// 高低差(2500mのスタートからの距離m, 高さm)。最高点は1〜2コーナー、ゴール前180mから急坂
+const ELEV=[[0,3.6],[130,3.2],[330,1.6],[523,.9],[650,.1],[760,2.2],[833,2.4],[1060,5.3],[1250,4.6],[1500,1.6],[1700,1.1],[1996,.9],[2320,0],[2430,2.2],[2500,2.4]];
+const elev=d=>{for(let i=1;i<ELEV.length;i++)if(d<=ELEV[i][0]){const a=ELEV[i-1],b=ELEV[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0])}return 2.4};
+const GR=Float64Array.from({length:301},(_,i)=>(elev(i*10+10+OFF)-elev(i*10+OFF))/10);
+const corner=d=>(d>463&&d<856)||(d>1296&&d<1690);
+const GO3=[0,1,1,1,1,1,2,2,2,2]; // 「予報から」の馬場。良1・稍重5・重4の割合(25日正午は重、夜に雨がやみ26日は晴れの予報から置いた仮の値)
+// 内側の傷み: 内の2頭分ほどを通ると余計に脚を使う。3コーナーから正面直線は強め、ほかは弱め
+const worn=(d,l)=>l<2.6?(1-l/2.6*.5)*(d<333||d>1296?1:.4):0;
+// style: 先頭からどれだけ離れて運びたいか(m)
+const TUNE={form:.8,pace:0,wide:.08,ex:.3,floor:.96,dr:.94,v0:9.5,sl:2.2,E:116}; // ばらつき(秒)、ペース、外回りの損、末脚、失速の下限、前に馬がいるときの消耗
+const WANT={n:0,s:5,d:14,o:24};
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const nrm=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.28318*r());
+// ent: [{i,st,ab(秒, 大きいほど速い),wet,kick(-1持続,0,1瞬発)}]  cfg:{going,pace}
+function simulate(ent,cfg,sd,rec){
+ const r=rng(sd),n=ent.length,go=cfg.going==='auto'?GO3[rng(sd^0x5bd1e995)()*10|0]:+cfg.going,wear=+cfg.wear||0,nN=ent.filter(e=>e.st==='n').length,nS=ent.filter(e=>e.st==='s').length;
+ const P=Math.max(-1.4,Math.min(1.4,(cfg.pace==='auto'?Math.max(-1,Math.min(1,(nN-1.6)*.5+(nS-4)*.12)):+cfg.pace)+nrm(r)*(cfg.pace==='auto'?.4:.15)));
+ const slow=1-go*.0095;
+ const h=ent.map(e=>{const form=nrm(r)*TUNE.form+e.ab+e.wet*go*.09,vb=V0*slow*(1+form/150);
+  return{e,vb,cap:vb*(1.085+.012*e.kick)*(1+nrm(r)*.004),E:TUNE.E*(1-.006*e.kick+go*.001),d:0,v:0,l:e.i*LW*.95+.4,
+   want:(e.want??WANT[e.st])+(e.st==='n'?r()*2.5:(r()-.3)*7),late:Math.max(0,nrm(r)*.12+.1)+(r()<.035?.5:0),go:560+r()*260-(e.st==='o'?-20:0)+-e.kick*60,t:0,blk:0,wide:0}});
+ let c4=null;
+ let t=0,done=0;const fr=rec?[h.map(x=>[0,x.l,0])]:null,ord=h.slice();
+ while(done<n&&t<220){
+  t+=DT;ord.sort((a,b)=>b.d-a.d);const ld=ord[0].d;for(const x of h)x.pd=x.d;
+  // 逃げ馬が刻むペース: 序盤速く、向正面で緩み、残り1000mから上がる
+  const q=ld/2500,vp=cruise(ld)*slow*(1+P*.016*(ld<DIST-950?1:.3)+TUNE.pace);
+  for(let a=0;a<n;a++){const x=ord[a];if(x.t&&x.d>DIST+90)continue;
+   const rem=DIST-x.d,g=GR[Math.min(300,x.d/10|0)];let tv;
+   if(x.t)tv=Math.max(9,x.v-.5);
+   else{
+    // 残り距離と残りスタミナから出せる速さを求める
+    const vs=rem>1?x.vb*Math.pow(Math.max(.12,x.E*x.vb/rem),TUNE.ex):x.v;
+    if(rem<x.go){tv=Math.max(Math.min(vs,x.cap),x.vb*TUNE.floor)}
+    else{const gap=ld-x.d,late=rem<1000?(1000-rem)/1000*.45:0,w=x.want*(1-late);tv=vp+(gap-w)*(q<.16?.075:.05);
+     if(a===0&&x.want>3)tv=Math.min(tv,vp-.15);tv=Math.min(tv,x.vb*(q<.16?1.13:1.05),vs*(q<.16?1.12:1.03));tv=Math.max(tv,vp*.95)}
+    if(rem>=x.go&&x.l>3.2&&x.e.st!=='n'&&t>9&&!x.inn)tv-=.3; // 外を回らされたら少し下げて内へ
+    if(x.t||rem<x.go)tv*=1-g*TUNE.sl;
+   }
+   // 進路: 前が詰まれば減速し、空いていれば外(内)へ出す
+   let near=99,nx=null,out=true,inn=true;
+   for(let b=0;b<n;b++){if(b===a)continue;const y=ord[b],dd=y.pd-x.d,dl=y.l-x.l;
+    if(dd>6||dd<-3.4)continue;
+    if(dd>0&&Math.abs(dl)<LW*.85&&dd<near){near=dd;nx=y}
+    if(Math.abs(dd)<(rem<x.go?2.6:3.4)){if(dl>.05&&dl<LW*1.95)out=false;if(dl<-.05&&dl>-LW*1.6)inn=false;if(Math.abs(dl)<=.05&&b<a)inn=false}}
+   const spurt=rem<x.go;x.dr=0;x.inn=inn;
+   if(nx){if(near<6)x.dr=1;if(tv>nx.v-.05&&near<4.6){
+     if(out&&(spurt||x.l<LW*4||near<3))x.l+=LW*DT*(spurt?1.5:.5);else if(inn&&x.l>LW*.9)x.l-=LW*DT*.5;
+     if(near<3.2){if(spurt&&!x.t&&tv>nx.v+.4)x.blk+=DT;tv=Math.min(tv,nx.v-(near<2.5?.35:0))}}}
+   else if(!spurt&&wear&&out&&rem<1000&&x.l<wear*1.3)x.l+=LW*DT*.3; // 傷んだ内を少し避ける
+   else if(!spurt&&inn&&x.l>(rem<1000?wear*1.3:0)+.3&&x.d>90)x.l=Math.max(.3,x.l-LW*DT*(x.d<430?1.1:.25));
+   if(x.l<.3)x.l=.3;
+   const ac=t<9?2.3:spurt?.5:.7;x.v+=Math.max(-1.1,Math.min(ac,tv-x.v))*DT;
+   if(t<=DT)x.v=TUNE.v0-x.late*7;
+   let step=x.v*DT/(corner(x.d)?1+x.l/125*TUNE.wide:1),p=x.d;const raw=step;
+   if(nx&&!x.t&&Math.abs(nx.l-x.l)<LW*.8&&nx.d-x.d-step<2.5)step=Math.min(step,Math.max(step*.88,nx.d-2.5-x.d));
+   if(corner(x.d))x.wide+=x.v*DT-raw;
+   x.E-=DT*Math.pow(x.v/x.vb,KP)*(1+g*4.5)*(x.dr?TUNE.dr:1)*(1+wear*.018*worn(x.d,x.l));x.d+=step;
+   if(!x.t&&x.d>=DIST){x.t=t-DT+(DIST-p)/step*DT;done++}
+  }
+  if(!c4&&ld>=1493)c4=h.map(x=>ord.indexOf(x)+1);
+  if(rec)fr.push(h.map(x=>[x.d,x.l,x.v]));
+ }
+ return{t:h.map(x=>x.t||230),P,fr,h,c4,go};
+}
+</script>
+<script>{
+const $=i=>document.getElementById(i),N=4000;
+const ST={n:'逃げ',s:'先行',d:'差し',o:'追込'},GO=['良','稍重','重','不良'],KI={1:'瞬発力',0:'標準',[-1]:'持続力'};
+// 名前, 性齢, 斤量, 騎手, 想定オッズ, 脚質, 脚質が推定か, メモ, 道悪, 末脚の型
+const H=[["ノヴァヴェローチェ","牡2",56,"北村友一",12.9,"s",0,"前走京都2歳S2着",0,0],["オンユアマークス","牡2",56,"武豊",5.2,"d",0,"前走東スポ2歳S1着",0,0],["デアグランツ","牡2",56,"浜中俊",28.2,"d",0,"前走コスモス賞1着",1,0],["ショウナンガレオン","牡2",56,"鮫島克駿",2.4,"s",0,"前走東スポ2歳S2着",1,0],["トロカアニマダ","牡2",56,"横山武史",114.1,"o",0,"前走エリカ賞5着",0,0],["サトノセブンス","牡2",56,"坂井瑠星",44.5,"d",0,"前走未勝利1着",0,0],["ベルウッドディープ","牡2",56,"丹内祐次",96.3,"d",0,"前走ベゴニア賞3着",0,0],["ポルトブルー","牡2",56,"西村淳也",136.7,"n",0,"前走京都2歳S5着",1,0],["オンザボー","牡2",56,"A.プーシャン",62.1,"d",0,"前走未勝利1着",0,0],["キャピタルストーン","牡2",56,"大野拓弥",28.4,"s",0,"前走アイビーS1着",1,0],["スタースポット","牡2",56,"C.ルメール",16.1,"s",0,"前走芙蓉S1着",1,0],["ショウナンバトレニ","牡2",56,"松山弘平",36.9,"s",0,"前走京都2歳S3着",0,0],["アゴルディーノ","牡2",56,"横山和生",20.9,"d",0,"前走サウジRC1着",0,0],["ダノンカンタービレ","牡2",56,"岩田望来",18.4,"s",0,"前走新馬1着",0,0],["ソブリオ","牡2",56,"C.デムーロ",5.7,"d",0,"前走新馬1着",0,0],["アラータス","牡2",56,"丸田恭介",117,"s",0,"前走未勝利1着",0,0],["イドム","牡2",56,"松本大輝",150,"d",0,"前走未勝利1着",0,0]]
+ .map((a,i)=>({i,no:i+1,fr:Math.min(7,i>>1),name:a[0],sex:a[1],kg:a[2],jk:a[3],est:a[6],memo:a[7],def:{odds:a[4],st:a[5],adj:0,wet:a[8]||0,kk:'auto',out:false}}));
+// 標準条件での勝率が想定オッズの支持率に一致するように求めた、馬ごとの補正(秒)
+const FIT=[-0.04,0.02,-0.39,0.22,-0.67,-0.62,-0.47,-0.27,-0.34,-0.12,-0.08,-0.21,-0.11,0.15,0.08,0.19,0.20];
+const CAP=[['#fff','#111'],['#1c1c1c','#fff'],['#e0252f','#fff'],['#1f62d0','#fff'],['#ffd91f','#111'],['#159a4b','#fff'],['#ff8a1c','#111'],['#ff9cc0','#111']];
+const cap=(h,css='')=>`<span class="cap" title="${h.name}" style="${css}background:${CAP[h.fr][0]};color:${CAP[h.fr][1]}">${h.no}</span>`;
+const SEL=['going','wear','pace','base','speed','cam'];
+const fresh=()=>({v:1,going:'auto',wear:'1',pace:'auto',base:'lap',speed:'4',cam:'-1',h:H.map(h=>({...h.def}))});
+let S=fresh();const KEY='hopeful2026';
+const load=o=>{if(o&&o.v===1&&o.h?.length===H.length){const f=fresh();S={...f,h:f.h.map((d,i)=>({...d,...o.h[i]}))};for(const k of SEL)if(o[k]!=null)S[k]=o[k]}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const entries=()=>{const run=H.filter(h=>!S.h[h.i].out),sum=run.reduce((a,h)=>a+1/S.h[h.i].odds,0);
+ return run.map(h=>{const s=S.h[h.i];const l=LAP[h.i],w=l.n/(l.n+1.5),lap=S.base==='lap',keep=s.st===h.def.st&&l.n;
+  // 運びたい位置は近走の実測(残り600mでの差)を、走数に応じて脚質の標準値と混ぜる
+  return{i:h.i,st:s.st,wet:s.wet,want:keep?w*l.back*16.7*(s.st==='n'?.8:1)+(1-w)*WANT[s.st]:undefined,kick:s.kk==='auto'?Math.max(-1.5,Math.min(1.5,l.kick*2.5)):+s.kk,ab:.45*Math.log(1/s.odds/sum)+.8+FIT[h.i]*(lap?.5:+S.base)+(lap?.5*l.tm:0)+s.adj*.1}})};
+const cfg=()=>({going:S.going,wear:+S.wear,pace:S.pace});
+
+// ---- 4000回の試行(別スレッド。使えない環境では少しずつ実行) ----
+function Batch(ent,c,n,from,A){
+ const m=ent.length;A||={n:0,w:ent.map(()=>[0,0,0]),c4:ent.map(()=>0),pw:ent.map(()=>[0,0,0]),pn:[0,0,0],Q:{},T:{}};
+ for(let j=from;j<from+n;j++){const R=simulate(ent,c,j*7919+27),o=[...Array(m).keys()].sort((a,b)=>R.t[a]-R.t[b]),k=R.P<-.4?0:R.P>.4?2:1;
+  A.n++;A.pn[k]++;A.pw[o[0]][k]++;for(let r=0;r<3;r++)for(let z=r;z<3;z++)A.w[o[r]][z]++;R.c4.forEach((v,i)=>A.c4[i]+=v);
+  const q=o.slice(0,2).sort((a,b)=>a-b).join(),t=o.slice(0,3).sort((a,b)=>a-b).join();A.Q[q]=(A.Q[q]||0)+1;A.T[t]=(A.T[t]||0)+1}
+ return A}
+let job=0,wk=null,url=null;
+function monte(){
+ const id=++job,ent=entries(),c=cfg();wk?.terminate();wk=null;$('prog').textContent='計算中…';
+ const got=A=>{if(id!==job)return;show(A,ent);$('prog').textContent=A.n<N?`計算中… ${A.n}/${N}回`:`${N}回の試行が終わりました`};
+ const local=()=>{let A=null,n=0;const go=()=>{if(id!==job)return;const t=performance.now();do{A=Batch(ent,c,1,n++,A)}while(n<N&&performance.now()-t<8);if(n%200<12||n>=N)got(A);if(n<N)setTimeout(go,8)};go()};
+ try{url??=URL.createObjectURL(new Blob([$('engine').textContent+';'+Batch+';onmessage=e=>{const{ent,c,N}=e.data;let A=null;for(let j=0;j<N;j+=250){A=Batch(ent,c,250,j,A);postMessage(A)}}'],{type:'text/javascript'}));
+  const w=wk=new Worker(url);w.onmessage=e=>got(e.data);w.onerror=e=>{e.preventDefault();if(id===job){w.terminate();wk=null;local()}};w.postMessage({ent,c,N})}catch{wk=null;local()}
+}
+function show(A,ent){
+ const pc=x=>(x/A.n*100).toFixed(1)+'%',mx=Math.max(...A.w.map(x=>x[2])),L=ent.map((e,i)=>({h:H[e.i],x:A.w[i],c4:A.c4[i]/A.n,pw:A.pw[i]})).sort((a,b)=>b.x[0]-a.x[0]);
+ $('prob').innerHTML=L.map(({h,x,c4})=>`<li>${cap(h)}<span><b>${h.name}</b><small>4角平均 ${c4.toFixed(1)}番手</small></span><span class="bar" role="img" aria-label="2着以内${pc(x[1])}、3着以内${pc(x[2])}" title="1着 ${pc(x[0])} / 2着以内 ${pc(x[1])} / 3着以内 ${pc(x[2])}">${[['low',2],['mid',1],['red',0]].map(([c,k])=>`<i style="width:${x[k]/mx*100}%;background:var(--${c})"></i>`).join('')}</span><b class="num">${pc(x[0])}</b><span class="num sub">${x[0]?(A.n/x[0]).toFixed(1)+'倍':'－'}</span></li>`).join('');
+ const top=M=>Object.entries(M).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`<li>${k.split(',').map(i=>cap(H[ent[i].i])).join('')}<span class="num">${pc(v)}</span></li>`).join('');
+ $('q').innerHTML=top(A.Q);$('t').innerHTML=top(A.T);
+ $('pp').innerHTML=L.slice(0,8).map(({h,pw})=>{const r=pw.map((w,k)=>A.pn[k]>=60?w/A.pn[k]*100:null),b=Math.max(...r);return`<tr><td>${cap(h)}</td>${r.map(v=>`<td class="num"${v===b?' style="font-weight:700;color:var(--red)"':''}>${v==null?'－':v.toFixed(1)+'%'}</td>`).join('')}</tr>`}).join('');
+ $('pn').textContent=`出現割合はスロー${Math.round(A.pn[0]/A.n*100)}%、平均${Math.round(A.pn[1]/A.n*100)}%、ハイ${Math.round(A.pn[2]/A.n*100)}%。赤字はその馬が最も勝ちやすいペースです。`;
+}
+
+// ---- 1レースの再生 ----
+const CP=[['1周目ゴール前',333],['1コーナー',463],['2コーナー',659],['向正面',1076],['3コーナー',1296],['4コーナー',1493],['ゴール',2000]];
+let R,clock=0,playing=false,last=0,seed=1,view=-1,fkey='',pkey='',ordKey='',said=0;
+const at=(x,t)=>{const f=R.fr,k=Math.min(f.length-1,t/DT),a=Math.floor(k),b=Math.min(f.length-1,a+1),q=k-a,u=f[a][x.k],v=f[b][x.k];return[u[0]+(v[0]-u[0])*q,u[1]+(v[1]-u[1])*q,u[2]+(v[2]-u[2])*q]};
+const cross=(k,d)=>{const f=R.fr;let a=0,b=f.length-1;while(b-a>1){const c=a+b>>1;f[c][k][0]<d?a=c:b=c}const u=f[a][k][0],v=f[b][k][0];return DT*(a+(d-u)/(v-u||1))};
+const mt=s=>{const z=Math.round(s*10);return`${Math.floor(z/600)}:${String(Math.floor(z%600/10)).padStart(2,'0')}.${z%10}`};
+const gap=s=>{const l=s*7;return l<.06?'ハナ':l<.16?'アタマ':l<.35?'クビ':l<.62?'1/2':l<.9?'3/4':l<10?`${Math.round(l*2)/2}`:'大差'};
+function race(sd){
+ seed=sd;const ent=entries(),sim=simulate(ent,cfg(),sd,true);R={fr:sim.fr,P:sim.P,going:sim.go};
+ R.hs=ent.map((e,k)=>({k,h:H[e.i],T:sim.t[k],late:sim.h[k].late,blk:sim.h[k].blk,wide:sim.h[k].wide,ph:k*1.7}));
+ R.rank=[...R.hs].sort((a,b)=>a.T-b.T);R.win=R.rank[0].T;R.end=R.rank.at(-1).T+.4;
+ for(const x of R.hs){x.up=x.T-cross(x.k,1400);x.ps=[]}
+ R.cp=CP.map(([,d],j)=>{const c=j===6?R.hs.map(x=>x.T):R.hs.map(x=>cross(x.k,d)),o=[...R.hs].sort((a,b)=>c[a.k]-c[b.k]);o.forEach((x,i)=>x.ps.push(i+1));return{t:Math.min(...c),o}});
+ let p=0;R.laps=Array.from({length:10},(_,i)=>200+i*200).map(d=>{const t=d===2000?R.win:Math.min(...R.hs.map(x=>cross(x.k,d))),l=t-p;p=t;return{d,l,t}});
+ view=-1;clock=0;last=0;playing=true;said=0;fkey=pkey='';result(false);
+}
+function say(){
+ const n=x=>`${x.h.no}番${x.h.name}`,ev=[[0,()=>{const l=R.hs.filter(x=>x.late>.4);return l.length?`スタート。${l.map(n).join('、')}が出遅れました。`:'スタート。大きな出遅れはありません。'}]];
+ const add=(j,f)=>ev.push([R.cp[j].t,()=>f(R.cp[j].o)]);
+ add(0,o=>`1周目のスタンド前、先頭は${n(o[0])}。2番手に${n(o[1])}、3番手${n(o[2])}。`);
+ add(1,o=>{return`1コーナーへ。逃げるのは${n(o[0])}、最後方に${n(o.at(-1))}。`});
+ ev.push([R.laps[4].t,()=>`1000m通過は${mt(R.laps[4].t)}。${R.P<-.4?'ゆったりした流れです。':R.P>.4?'速い流れです。':'平均的な流れです。'}`]);
+ add(3,o=>`向正面、${o.slice(0,3).map(n).join('、')}の順。`);
+ add(4,o=>`3コーナー、各馬が動き始めます。先頭${n(o[0])}、外から差を詰める馬も。`);
+ add(5,o=>`4コーナー、先頭は${n(o[0])}、2番手${n(o[1])}。直線は310mです。`);
+ ev.push([Math.min(...R.hs.map(x=>cross(x.k,1820))),()=>{const o=[...R.hs].sort((a,b)=>cross(a.k,1820)-cross(b.k,1820));return`急坂にかかって、先頭${n(o[0])}、追う${n(o[1])}。`}]);
+ ev.push([R.win,()=>`ゴール。1着${n(R.rank[0])}、2着${n(R.rank[1])}、3着${n(R.rank[2])}。`]);
+ let k=0;ev.forEach((e,i)=>{if(clock>=e[0])k=i+1});if(k!==said){said=k;$('call').textContent=k?ev[k-1][1]():''}
+}
+function result(done){
+ $('rinfo').textContent=done?`${GO[R.going]}馬場、${R.P>.4?'ハイ':R.P<-.4?'スロー':'平均'}ペース。勝ちタイム ${mt(R.win)}、上がり3Fは勝ち馬 ${R.rank[0].up.toFixed(1)}秒。`:'レース中です。ゴールすると着順とラップが出ます。';
+ $('rbox').hidden=!done;if(!done)return;
+ const f=Math.min(...R.hs.map(x=>x.up)).toFixed(1);
+ $('res').innerHTML=R.rank.map((x,i)=>`<tr><td class="num">${i+1}</td><td>${cap(x.h)}</td><td class="name"><b>${x.h.name}</b></td><td>${x.h.jk}</td><td class="num">${mt(x.T)}</td><td class="num">${i?gap(x.T-R.rank[i-1].T):''}</td><td class="num">${[1,2,4,5].map(j=>x.ps[j]).join('-')}</td><td class="num"${x.up.toFixed(1)===f?' style="font-weight:700;color:var(--red)"':''}>${x.up.toFixed(1)}</td><td class="num">+${x.wide.toFixed(0)}m</td><td class="num">${x.blk<.5?'－':x.blk.toFixed(1)+'秒'}</td></tr>`).join('');
+ const al=[...R.laps.map(l=>l.l),...LAP25],lo=Math.min(...al),hi=Math.max(...al),bh=v=>26+(hi-v)/(hi-lo)*84;
+ $('laps').innerHTML=R.laps.map((l,i)=>`<li style="flex:1"><span class="lb"><i style="height:${bh(l.l)}px"></i><b>${l.l.toFixed(1)}</b><u style="bottom:${bh(LAP25[i])}px"></u></span><small>${l.d}</small></li>`).join('');
+ const T=R.rank.map(x=>{let p=0;return R.laps.map(l=>{const t=l.d===2000?x.T:cross(x.k,l.d),v=t-p;p=t;return v})}),best=R.laps.map((_,j)=>Math.min(...T.map(v=>+v[j].toFixed(1))));
+ $('hl').innerHTML='<tr><th class="name">馬</th>'+R.laps.map(l=>`<th class="num">${l.d}</th>`).join('')+'</tr>';
+ $('hb').innerHTML=R.rank.map((x,i)=>`<tr><td class="name">${cap(x.h)}</td>${T[i].map((v,j)=>`<td class="num"${+v.toFixed(1)===best[j]?' style="font-weight:700;color:var(--red)"':''}>${v.toFixed(1)}</td>`).join('')}</tr>`).join('');
+ const s=(a,b)=>(R.laps[b].t-(a?R.laps[a-1].t:0)).toFixed(1);$('linfo').textContent=`先頭の馬の200mごとの秒数。棒が高いほど速い区間で、横線は過去5年のホープフルSの平均ラップです。前半1000m ${s(0,4)}秒、後半1000m ${s(5,9)}秒、残り600m ${s(7,9)}秒。`;
+}
+function formation(){
+ const lt=Math.min(clock,R.win),pk=view+':'+R.cp.filter(c=>clock>=c.t-1e-6).length;
+ if(pk!==pkey){pkey=pk;const had=document.activeElement?.dataset?.v;$('pick').innerHTML=[['現在'],...CP].map(([n],i)=>`<button data-v="${i-1}" aria-pressed="${view===i-1}"${i&&clock<R.cp[i-1].t-1e-6?' disabled':''}>${n}</button>`).join('');if(had!=null)$('pick').querySelector(`[data-v="${had}"]`)?.focus({preventScroll:true})}
+ const t=view<0?lt:R.cp[view].t,key=view+'/'+t;if(key===fkey)return;fkey=key;
+ const ps=R.hs.map(x=>{const[d,l]=at(x,t);return{x,d,l}}).sort((a,b)=>b.d-a.d),l=ps[0].d,b=ps.at(-1),span=Math.max(38,l-b.d+3),X=m=>4+m/span*91,wd=Math.max(9,...ps.map(p=>p.l+1));
+ let tk='',ax='';for(let m=0;m*2.4<span;m+=span>62?10:5){tk+=`<i class="tk" style="right:${X(m*2.4)}%"></i>`;ax+=`<span style="right:${X(m*2.4)}%">${m?m+'馬身':'先頭'}</span>`}
+ $('form').innerHTML=tk+ps.map(({x,d,l:n})=>cap(x.h,`right:${X(l-d)}%;top:${91-n/wd*82}%;`)).join('');$('ax').innerHTML=ax;
+ $('finfo').textContent=`右が前、下が内(ラチ沿い)。先頭は${ps[0].x.h.name}、最後方は${b.x.h.name}で、差は約${Math.round((l-b.d)/2.4)}馬身。`;
+}
+
+// ---- 描画。カメラは内馬場側。右回りなので馬は常に左から右へ走る ----
+const cv=$('cv'),g=cv.getContext('2d');let W=0,HT=0;
+const COAT=[['#7a4426','#a8683c'],['#4a271b','#7b4630'],['#96572f','#c4844f'],['#2f1d1a','#5a3a33'],['#84492a','#b2713f'],['#a39d9b','#d8d2cd']];
+const hash=n=>{n=Math.imul(n^n>>>15,2246822519);n=Math.imul(n^n>>>13,3266489917);return((n^n>>>16)>>>0)/4294967296};
+function horse(x,y,s,[c,hi],h,ph,v,me){
+ const run=Math.min(1,v/14);g.save();g.translate(x,y);g.scale(s,s);
+ g.fillStyle='rgba(40,30,20,.28)';g.beginPath();g.moveTo(-16,-1);g.lineTo(17,-1);g.lineTo(2,5);g.lineTo(-40,5);g.closePath();g.fill();
+ const by=-15.5+Math.sin(ph)*1.2*run;g.lineCap=g.lineJoin='round';
+ const leg=(lx,a,far)=>{const k=Math.sin(ph+a)*run,f=Math.cos(ph+a)*run,kx=lx+k*5.5,ky=by+9,ex=lx+k*10-1.5*run,ey=Math.min(-.5,-1-Math.max(0,f)*6);
+  g.strokeStyle=far?'#2a1612':c;g.lineWidth=3.1;g.beginPath();g.moveTo(lx,by+3);g.lineTo(kx,ky);g.stroke();g.lineWidth=1.9;g.beginPath();g.moveTo(kx,ky);g.lineTo(ex,ey);g.stroke();g.strokeStyle='#17100e';g.lineWidth=2.3;g.beginPath();g.moveTo(ex,ey);g.lineTo(ex+1.4,ey);g.stroke()};
+ leg(-9.5,.7,1);leg(8,3,1);
+ g.strokeStyle='#1d1210';g.lineWidth=3;g.beginPath();g.moveTo(-14,by-2);g.quadraticCurveTo(-19,by-5*run,-24,by+4-4*run+Math.sin(ph)*1.5);g.stroke();
+ const G=g.createLinearGradient(0,by-9,0,by+6);G.addColorStop(0,hi);G.addColorStop(.5,c);G.addColorStop(1,c);g.fillStyle=G;
+ const nd=Math.sin(ph+.6)*1.1*run;
+ g.beginPath();g.moveTo(-15,by);g.bezierCurveTo(-15,by-7,-7,by-7,0,by-5);g.bezierCurveTo(5,by-5,8,by-7,11,by-9);g.lineTo(18,by-15+nd);g.lineTo(18.6,by-17.5+nd);g.lineTo(20.4,by-15.4+nd);g.lineTo(27,by-9.6+nd);g.quadraticCurveTo(27.5,by-7+nd,25,by-7.4+nd);g.lineTo(20,by-9+nd);g.bezierCurveTo(17,by-5,15,by+1,12,by+3.5);g.bezierCurveTo(6,by+5.5,-2,by+3,-8,by+4);g.bezierCurveTo(-13,by+5.5,-15,by+4,-15,by);g.fill();
+ g.strokeStyle='#1a0f0d';g.lineWidth=1.8;g.beginPath();g.moveTo(8,by-7.5);g.lineTo(17,by-15.5+nd);g.stroke();g.fillStyle='#120b0a';g.beginPath();g.arc(21.6,by-12.6+nd,.7,0,7);g.fill();
+ leg(-10.5,0,0);leg(9.5,2.3,0);
+ const [a,b]=CAP[h.fr];g.fillStyle='#fff';g.beginPath();g.moveTo(-6,by-6);g.lineTo(3,by-5.4);g.lineTo(2,by+1.5);g.lineTo(-6,by+1.5);g.fill();
+ g.strokeStyle='#f4f1ec';g.lineWidth=2.6;g.beginPath();g.moveTo(-4,by-9.5);g.lineTo(3,by-6.5);g.lineTo(0,by-2);g.stroke();g.strokeStyle='#201512';g.lineWidth=1.8;g.beginPath();g.moveTo(0,by-2);g.lineTo(-2.5,by);g.stroke();
+ g.strokeStyle=a;g.lineWidth=5.2;g.beginPath();g.moveTo(-3.5,by-10.5);g.lineTo(5,by-13.5);g.stroke();g.lineWidth=2;g.beginPath();g.moveTo(5,by-12.5);g.lineTo(10,by-10);g.stroke();
+ g.fillStyle='#e9b58f';g.beginPath();g.arc(9.4,by-15.2,2.1,0,7);g.fill();g.fillStyle=a;g.strokeStyle='#0008';g.lineWidth=.6;g.beginPath();g.arc(8.4,by-16.6,3.2,2.9,6.7);g.closePath();g.fill();g.stroke();
+ g.restore();
+ const z=Math.max(12,s*8);g.font=`700 ${z}px "Zen Kaku Gothic New",sans-serif`;g.textAlign='center';g.textBaseline='middle';
+ const tx=x+s*5,ty=y-s*43;g.fillStyle=a;g.strokeStyle=me?'#fff':'#0006';g.lineWidth=me?4:1;g.beginPath();g.rect(tx-z*.75,ty-z*.62,z*1.5,z*1.24);g.stroke();g.fill();g.fillStyle=b;g.fillText(h.no,tx,ty+1);
+}
+function oval(d,rr=125){
+ const L=440,A=Math.PI*125;let q=((d-2190)%1667+1667)%1667;
+ if(q<L)return[L/2-q,rr];q-=L;if(q<A){const t=q/125;return[-L/2-rr*Math.sin(t),rr*Math.cos(t)]}q-=A;
+ if(q<L)return[-L/2+q,-rr];const t=(q-L)/125;return[L/2+rr*Math.sin(t),-rr*Math.cos(t)];
+}
+function map(ps){
+ const s=Math.min(.36,W*.00052),cx=W-Math.max(16,(W-1180)/2)-360*s,cy=14+155*s,P=(a,b)=>[cx+a*s,cy+b*s*.9];
+ const line=(rr,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();for(let d=0;d<=1667;d+=12)g.lineTo(...P(...oval(d,rr)));g.closePath();g.stroke()};
+ line(125,12,'#fff8');g.fillStyle='#ffe3add9';g.fill();line(125,9,'#5d7c34');g.strokeStyle='#b3123c';g.lineWidth=3;g.beginPath();g.moveTo(...P(-90,100));g.lineTo(...P(-90,150));g.stroke();
+ for(const{x,d,l}of ps){const[a,b]=P(...oval(Math.min(d,2560),117+l*1.1));g.fillStyle=CAP[x.h.fr][0];g.strokeStyle='#0009';g.lineWidth=.8;g.beginPath();g.arc(a,b,3.4,0,7);g.fill();g.stroke()}
+ g.fillStyle='#3a0d1d';g.font='700 13px "Zen Kaku Gothic New",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ゴール',...P(-90,55));
+}
+let cam=0,off=0,camOf=null;
+function paint(){
+ if(!W||!R)return;const ps=R.hs.map(x=>{const[d,l,v]=at(x,clock);return{x,d:d+OFF,l,v}}),lead=Math.max(...ps.map(p=>p.d)),me=ps.find(p=>p.x.h.i===+S.cam);
+ const vw=Math.max(34,Math.min(60,W/15)),k=W/vw,to=me?Math.min(me.d+vw*.33,lead+2,2508):Math.min(lead,2508);// 普段は遅れなしで追い、追う馬を切り替えたときだけ滑らかに移る
+ if(S.cam!==camOf){off=playing&&camOf!=null?cam-to:0;camOf=S.cam}else off=playing&&Math.abs(off)>.05?off*.88:0;
+ cam=to+off;
+ const X=d=>W*.86+(d-cam)*k,hz=HT*.45,tb=HT*.94;
+ let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,'#ee8f82');gr.addColorStop(.6,'#ffc596');gr.addColorStop(1,'#ffe3ad');g.fillStyle=gr;g.fillRect(0,0,W,hz+1);
+ g.fillStyle='#fff3cf66';g.beginPath();g.arc(W*.44,hz*.6,HT*.11,0,7);g.fill();g.fillStyle='#fff6da';g.beginPath();g.arc(W*.44,hz*.6,HT*.07,0,7);g.fill();
+ const hill=(sp,c,w,h)=>{g.fillStyle=c;const o=cam*sp;for(let i=Math.floor(o/w)-1;i<(o+W)/w+1;i++){g.beginPath();g.ellipse(i*w+w/2-o,hz,w*.75,h*(.6+hash(i+9)*.6),0,Math.PI,0);g.fill()}};
+ hill(.4,'#e8a08a',230,HT*.15);hill(1.1,'#c97773',150,HT*.1);
+ const fx=(d,w)=>X(d);
+ const tree=i=>{const d=i*6;if((d>500&&d<990)||(d>2168&&d<2655))return;const x=X(d),q=.75+hash(i)*.6,h=HT*.11*q;g.fillStyle='#553236';g.fillRect(x-1.5,hz-h*.7,3,h*.7);g.fillStyle=['#4b5932','#5d6638','#6f4a36'][Math.floor(hash(i+50)*3)];g.beginPath();g.ellipse(x,hz-h,h*.55,h*.68,0,0,7);g.fill();g.fillStyle='#ffd08a30';g.beginPath();g.ellipse(x-h*.16,hz-h*1.15,h*.3,h*.36,0,0,7);g.fill()};
+ for(let i=Math.floor((cam-vw)/6);i<(cam+vw*.4)/6;i++)tree(i);
+ const stand=(a,b)=>{const x0=X(a),x1=X(b);if(x1<0||x0>W)return;const l=Math.max(0,x0),r=Math.min(W,x1),h=HT*.2,w=r-l;
+  g.fillStyle='#5a1a35';g.fillRect(l,hz-h,w,h);g.fillStyle='#e9d3c4';g.fillRect(l,hz-h-9,w,7);g.fillStyle='#3e0f26';g.fillRect(l,hz-h-2,w,5);
+  for(let j=0;j<3;j++){g.fillStyle=['#8a2f4a','#97384f','#a64556'][j];g.fillRect(l,hz-h+8+j*h*.31,w,h*.24)}
+  for(let d=Math.ceil(a/14)*14;d<b;d+=14){const x=X(d);if(x>-6&&x<W+6){g.fillStyle='#e9d3c4';g.fillRect(x,hz-h,3,h)}}
+  const cs=['#ffe2b8','#fff','#ff9d84','#f6c35d','#3c1426','#7fb2d8'],st=.62;
+  for(let c=Math.floor((cam+(l-W*.86)/k)/st);c*st<cam+(r-W*.86)/k;c++)for(let j=0;j<6;j++){const u=hash(c*7+j*131);if(u<.8){g.fillStyle=cs[Math.floor(u*7.4)];const y=hz-h+10+(j>>1)*h*.31+(j%2)*h*.115+hash(c+j*17)*2;g.fillRect(X(c*st+u*.3),y,3,4.4)}}};
+ stand(523,963);stand(2190,2630);
+ gr=g.createLinearGradient(0,hz,0,HT);gr.addColorStop(0,'#b0a357');gr.addColorStop(.35,'#8b9445');gr.addColorStop(1,'#557431');g.fillStyle=gr;g.fillRect(0,hz,W,HT-hz);
+ g.fillStyle='#ffffff12';for(let d=Math.floor((cam-vw)/20)*20;d<cam+20;d+=20)if(d/20%2){const a=X(d);g.beginPath();g.moveTo(a+20,hz);g.lineTo(a+20+10*k,hz);g.lineTo(a+10*k-20,HT);g.lineTo(a-20,HT);g.fill()}
+ g.fillStyle='#3f5a2550';for(let i=Math.floor((cam-vw)/.7);i<(cam+vw*.2)/.7;i++){const q=hash(i+3000);g.fillRect(X(i*.7),hz+8+q*(HT-hz-10),2+q*4,1.3)}
+ const rail=(y,z)=>{g.fillStyle='#00000022';g.fillRect(0,y,W,z);g.fillStyle='#fff';g.fillRect(0,y-z*6,W,z*1.6);for(let d=Math.floor((cam-vw)/4)*4;d<cam+vw*.3;d+=4)g.fillRect(X(d),y-z*6,z*1.3,z*6)};
+ rail(hz+4,1.7);
+ for(let d=100;d<2500;d+=200){const x=X(d);if(x>-30&&x<W+30){g.fillStyle='#fff';g.fillRect(x-1.5,hz-36,3,38);g.fillStyle='#b3123c';g.beginPath();g.arc(x,hz-42,12,0,7);g.fill();g.fillStyle='#fff';g.font='700 13px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText((2500-d)/200,x,hz-41)}}
+ const goal=d=>{const x=X(d);if(x<-50||x>W+50)return;g.strokeStyle='#fffc';g.lineWidth=4;g.beginPath();g.moveTo(x+8,hz);g.lineTo(x-8,HT);g.stroke();g.fillStyle='#b3123c';g.fillRect(x+4,hz-HT*.3,7,HT*.3);g.fillStyle='#fff';g.beginPath();g.arc(x+8,hz-HT*.3,14,0,7);g.fill();g.fillStyle='#b3123c';g.beginPath();g.arc(x+8,hz-HT*.3,9,0,7);g.fill()};
+ goal(833);goal(2500);
+ const s=Math.max(.95,Math.min(1.75,k/11)),y0=hz+s*15,y1=tb-6,wd=Math.max(10,...ps.map(p=>p.l+.5));
+ ps.map(p=>({...p,y:y1-(y1-y0)*p.l/wd})).sort((a,b)=>a.y-b.y).forEach(p=>{const x=X(p.d)-24*s;if(x<-60||x>W+70)return;
+  if(p.v>8)for(let i=0;i<5;i++){const f=(clock*3+hash(p.x.k*9+i))%1;g.fillStyle=`rgba(94,82,40,${.55*(1-f)})`;g.fillRect(x-(12+f*24)*s,p.y-(Math.sin(f*3)*8*hash(i+p.x.k))*s-2,2.6*s*(1-f*.5),2.2*s*(1-f*.5))}
+  horse(x,p.y,s*(.82+.18*(p.y-y0)/(y1-y0)),COAT[p.x.h.i*5%6],p.x.h,p.d*.95+p.x.ph,p.v,p===me||p.x===me?.x)});
+ rail(HT*.995,3.4);map(ps);formation();say();
+ const l=Math.min(lead,2500);$('left').textContent=l>=2500?'ゴール':`残り${Math.ceil((2500-l)/10)*10}m`;$('clock').textContent=mt(Math.min(clock,R.win));
+ $('where').textContent=l<620?'スタート':l<963?'スタンド前':l<1356?'1〜2コーナー':l<1796?'向正面':l<2190?'3〜4コーナー':'最後の直線';$('now').style.left=(l-OFF)/20+'%';
+ const o=ps.sort((a,b)=>(a.x.T<=clock?a.x.T-1e6:-a.d)-(b.x.T<=clock?b.x.T-1e6:-b.d)).map(p=>p.x),key=o.map(x=>x.h.no).join();
+ if(key!==ordKey){ordKey=key;$('order').innerHTML='<b style="flex:none">先頭</b>'+o.map(x=>cap(x.h)).join('')}
+}
+function finish(){clock=R.end;playing=false;result(true);paint()}
+function tick(n){if(playing){const dt=last?Math.min(.1,(n-last)/1000):0;clock+=dt*S.speed;if(clock>=R.end)finish();else paint()}last=n;requestAnimationFrame(tick)}
+const ro=new ResizeObserver(()=>{const q=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;HT=cv.clientHeight;cv.width=W*q;cv.height=HT*q;g.setTransform(q,0,0,q,0,0);paint()});
+$('elev').innerHTML=`<path d="M0 60 ${Array.from({length:101},(_,i)=>`L${i*10} ${(52-elev(i*20+OFF)*8).toFixed(1)}`).join(' ')} L1000 60Z" fill="var(--mid)"/>`;
+
+// ---- 近走ラップ ----
+{const P=H.filter(h=>LAP[h.i].n),mx=Math.max(...P.map(h=>LAP[h.i].back))+.05,hi=Math.max(...P.map(h=>Math.abs(LAP[h.i].kick)))*1.15,lo=-hi,pt=P.map(h=>({h,x:5+LAP[h.i].back/mx*90,y:Math.min(94,(hi-LAP[h.i].kick)/(hi-lo)*100)}));
+ // 重なる馬は上下に少しずらす
+ for(let k=0;k<40;k++)for(const a of pt)for(const b of pt)if(a!==b&&Math.abs(a.x-b.x)<9&&Math.abs(a.y-b.y)<11&&(a.y<b.y||(a.y===b.y&&a.h.i<b.h.i))){a.y-=.4;b.y+=.4}
+ $('lm').innerHTML=`<i style="top:${(hi/(hi-lo))*100}%"></i>`+pt.map(p=>cap(p.h,`left:${p.x}%;top:${p.y}%;`)).join('');
+ const sg=(v,n=1)=>(v>0?'+':v<0?'−':'±')+Math.abs(v).toFixed(n);
+ $('rl').innerHTML=H.map(h=>RUNS[h.i].map((x,j)=>{const q=split(x);return`<tr${j?'':' class="top"'}><td class="name">${j?'':cap(h)}</td><td class="nm">${j?'':`<b>${h.name}</b>`}</td><td>${RACE[x[0]][0]}</td><td>${RACE[x[0]][1]}m ${RACE[x[0]][5]}</td><td class="num">${x[1]}着</td><td class="num">${mt(x[2])}</td><td class="num">${x[3]==null?'－':x[3].toFixed(1)}</td><td class="num">${q?q.back.toFixed(1)+'秒':'－'}</td><td class="num">${q?sg(q.gain)+'秒':'－'}</td><td>${x[4]||'－'}</td></tr>`}).join('')).join('')}
+// ---- 設定欄 ----
+const opt=(o,v)=>o.map(([k,t])=>`<option value="${k}"${k==v?' selected':''}>${t}</option>`).join('');
+function form(){
+ $('cam').innerHTML=opt([[-1,'先頭'],...H.map(h=>[h.i,`${h.no} ${h.name}`])],S.cam);for(const k of SEL)$(k).value=S[k];
+ $('edit').innerHTML=H.map(h=>{const s=S.h[h.i],f=(k,t,o)=>`<label>${t}<select id="${k}${h.i}" data-k="${k}" data-i="${h.i}">${opt(o,s[k])}</select></label>`;return`<li class="${s.out?'out':''}"><div class="hd">${cap(h)}<span><b>${h.name}</b><small>${h.sex} ${h.kg}kg ${h.jk}${h.memo?'<br>'+h.memo:''}</small></span><label><input type="checkbox" id="out${h.i}" data-k="out" data-i="${h.i}"${s.out?' checked':''}>取消</label></div>
+<div class="f"><label>オッズ<input type="number" inputmode="decimal" min="1.1" max="999" step="0.1" id="odds${h.i}" data-k="odds" data-i="${h.i}" value="${s.odds}"></label>${f('st','脚質',Object.entries(ST))}${f('kk','末脚の型',[['auto','実測から'],[1,KI[1]],[0,KI[0]],[-1,KI[-1]]])}${f('adj','評価',[5,4,3,2,1,0,-1,-2,-3,-4,-5].map(v=>[v,v>0?'+'+v:v]))}${f('wet','道悪',[[1,'得意'],[0,'普通'],[-1,'苦手']])}</div></li>`}).join('');
+}
+$('edit').addEventListener('change',e=>{const{k,i}=e.target.dataset;if(!k)return;const s=S.h[i];
+ if(k==='out'){if(e.target.checked&&S.h.filter(x=>!x.out).length<=5){e.target.checked=false;return}s.out=e.target.checked;e.target.closest('li').className=s.out?'out':''}
+ else if(k==='odds'){const v=parseFloat(e.target.value);if(v>=1.1&&v<=999)s.odds=v;else e.target.value=s.odds}
+ else s[k]=k==='st'||k==='kk'?e.target.value:+e.target.value;
+ save();monte()});
+for(const k of SEL)$(k).addEventListener('change',e=>{S[k]=e.target.value;save();if(k==='cam')paint();else if(k!=='speed')monte()});
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,rand=()=>Math.random()*2**31|0;
+$('go').onclick=()=>{race(rand());if(still)finish()};
+$('again').onclick=()=>{view=-1;clock=0;playing=true;said=0;result(false);if(still)finish()};
+$('skip').onclick=finish;
+$('pick').onclick=e=>{const b=e.target.closest('button');if(b){view=+b.dataset.v;formation()}};
+$('reset').onclick=()=>{const{speed,cam}=S;S={...fresh(),speed,cam};save();form();monte()};
+const boot=d=>{try{const n=localStorage.getItem(KEY);if(n)load(JSON.parse(n))}catch{}load(d?.S);form();race(d?.seed??rand());monte();ro.observe(cv);if(still)finish();requestAnimationFrame(tick)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,seed}));hot?.ready?hot.ready(boot):boot(hot?.data);
+window.__sim={get x(){const d=R.hs.map(x=>at(x,clock)[0]+OFF),vw=Math.max(34,Math.min(60,W/15)),i=R.hs.findIndex(x=>x.h.i===+S.cam);return{t:clock,win:R.win,x:.86+((i<0?Math.max(...d):d[i])-cam)/vw}},get R(){return R},seek:t=>{playing=false;clock=t;paint()}};
+}
+</script></body></html>

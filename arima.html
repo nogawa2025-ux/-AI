@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>有馬記念2026シミュレーター</title>
-<meta name="claude:search" content="第71回有馬記念(2026年12月27日・中山芝2500m)の確定枠順16頭を同時に走らせる競馬シミュレーター。スタミナ、進路、坂を計算したレース映像、隊列図による位置取り、通過順・上がり3F・全馬の区間ラップ付きの着順表、各馬の近走の実測ラップ、4000回試行の勝率やペース別勝率を表示。オッズ、脚質、評価、馬場、ペースを変えて試せる。">
+<meta name="claude:search" content="第71回有馬記念(2026年12月27日・中山芝2500m)の確定枠順16頭を同時に走らせる競馬シミュレーター。スタミナ、進路、坂を計算したレース映像、隊列図による位置取り、通過順・上がり3F・全馬の区間ラップ付きの着順表、各馬の近走の実測ラップ、4000回試行の勝率やペース別勝率を表示。オッズ、脚質、評価、馬場、内側の傷み、ペースを変えて試せる。当日に向けた馬場と天気の調査メモ付き。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1016);--ink:light-dark(#2a1019,#fbeef0);--sub:light-dark(#74515d,#cba9b3);--line:light-dark(#ecd9de,#46303a);--tint:light-dark(#fdf0ef,#2a1821);--red:light-dark(#b3123c,#ff6f8c);--mid:light-dark(#e58a9c,#a33a56);--low:light-dark(#f6d3d9,#5b2b3b)}
@@ -34,6 +34,7 @@ label{font-size:13px;color:var(--sub);display:grid;gap:2px}
 table{border-collapse:collapse;width:100%}th{font-size:13px;font-weight:500;color:var(--sub);text-align:left;white-space:nowrap}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);white-space:nowrap}.pt th:nth-child(n+2){text-align:right}.pt{margin-bottom:8px}.scroll{overflow-x:auto}#res tr:first-child td{background:var(--tint)}
 #rs th:nth-child(1),#rs th:nth-child(n+5){text-align:right}#laps{display:flex;gap:3px;align-items:end;margin:12px 0}#laps li{display:grid;justify-items:stretch;text-align:center;font-size:13px}#laps i{background:var(--red);display:block}#laps small{font-size:13px;color:var(--sub)}
 .num{text-align:right}th.num{text-align:right}.tight td,.tight th{padding-right:12px}#laps .lb{position:relative;display:block}#laps .lb b{position:absolute;left:0;right:0;bottom:0;color:var(--bg);line-height:22px}#laps u{position:absolute;left:0;right:0;border-top:3px solid var(--ink)}
+#baba dl{margin:0 0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 36px}#baba dl div{border-top:1px solid var(--line);padding:12px 0}#baba dt{font-weight:700;color:var(--red)}#baba dd{margin:0}#baba a{color:inherit}
 .lmw{font-size:13px;color:var(--sub);margin-bottom:12px}.lmw p{display:flex;justify-content:space-between;max-width:none;margin:4px 0 0}#lm{position:relative;height:260px;background:var(--tint);border-bottom:2px solid var(--sub);margin:4px 0}#lm .cap{position:absolute;transform:translate(-50%,-50%)}#lm>i{position:absolute;left:0;right:0;border-top:1px dashed var(--sub)}
 @media(max-width:620px){.nm{display:none}}#rl td{border:0;padding-block:4px}#rl .top td{border-top:1px solid var(--line);padding-top:9px}
 .two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:40px}
@@ -61,7 +62,8 @@ ol{list-style:none;margin:0;padding:0}
 <section id="ctl" class="band"><p id="call" aria-live="polite"></p><div id="order" aria-label="現在の順位"></div>
 <div class="row"><button class="go" id="go">新しくレースを走らせる</button><button id="again">同じレースを再生</button><button id="skip">結果まで飛ばす</button>
 <label>再生速度<select id="speed"><option value="1">等倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label>
-<label>馬場<select id="going"><option value="0">良</option><option value="1">稍重</option><option value="2">重</option><option value="3">不良</option></select></label>
+<label>馬場<select id="going"><option value="auto">予報から(良8割)</option><option value="0">良</option><option value="1">稍重</option><option value="2">重</option><option value="3">不良</option></select></label>
+<label>内側の傷み<select id="wear"><option value="0">なし</option><option value="1">あり(JRA発表)</option><option value="2">ひどい</option></select></label>
 <label>ペース<select id="pace"><option value="auto">脚質から自動</option><option value="-0.8">スロー</option><option value="0">平均</option><option value="0.8">ハイ</option></select></label>
 <label>能力の基準<select id="base"><option value="lap">オッズ+近走ラップ</option><option value="0.5">オッズと展開を半々</option><option value="1">オッズに合わせる</option><option value="0">展開を重視</option></select></label>
 <label>カメラ<select id="cam"></select></label></div></section>
@@ -71,6 +73,8 @@ ol{list-style:none;margin:0;padding:0}
 <section class="band two" style="padding-top:0"><div><h2>4000回走らせたときの成績</h2><p class="sub" id="prog"></p><div class="key"><span><i style="background:var(--red)"></i>1着</span><span><i style="background:var(--mid)"></i>2着以内</span><span><i style="background:var(--low)"></i>3着以内</span><span>右の数字は勝率と、勝率から逆算した適正オッズ</span></div><ol id="prob"></ol></div>
 <div><h3>ペース別の勝率</h3><table class="pt"><thead><tr><th>馬</th><th>スロー</th><th>平均</th><th>ハイ</th></tr></thead><tbody id="pp"></tbody></table><p class="sub" id="pn"></p>
 <h3>出やすい馬連</h3><ol id="q" class="combo"></ol><h3 style="margin-top:22px">出やすい3連複</h3><ol id="t" class="combo"></ol></div></section>
+<section class="band" id="baba" style="padding-top:0"><h2>馬場と天気</h2><p>12月25日時点で分かっていることです。今週のクッション値と馬場状態は、確認した時点ではまだ見つかりませんでした。</p><dl><div><dt>芝の傷み</dt><dd>JRAは先週、<b>3コーナーから4コーナーの内柵沿いに傷みがある</b>と発表。日曜の雨の前から出ていた傷みです。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>芝の硬さ</dt><dd>クッション値は12月18日9.4、19日9.6、20日9.7で、いずれも標準(8〜10)の範囲。12月6日は10.1でした。20日は雨で悪化する前の測定です。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a>、<a href="https://x.com/pog_info_update/status/2129371499521818865">X POG-INFO</a></span></dd></div><div><dt>先週の馬場</dt><dd>19日(土)は終日、良。20日(日)は雨で稍重から重、<b>12レースでは不良</b>まで悪化しました。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>19日の時計</dt><dd>良馬場のターコイズS(芝1600m)は1分32秒3。勝ったジョイフルニュースは4コーナーで外を回り、上がり34.0秒で5馬身差でした。 <span class="sub">出典 <a href="https://news.yahoo.co.jp/articles/dded9658868a29e770979b9674a71e1635f3787a">SPAIA競馬</a></span></dd></div><div><dt>雨の予報</dt><dd>25日(金)の日中に合わせて17mmの雨の予報。当日の馬場は、この雨の乾き方で決まります。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>週末の天気</dt><dd>気象庁の25日11時の発表では、26日(土)は晴れ後くもり、<b>27日(日)は晴れ時々くもり</b>。26日に雪を見込む予報も一部にありました。 <span class="sub">出典 <a href="https://www.data.jma.go.jp/multi/yoho/yoho_detail.html?code=120010">気象庁</a>、<a href="https://tenki.jp/forecast/3/15/4510/12204/">tenki.jp</a></span></dd></div><div><dt>過去の馬場</dt><dd>過去20回の有馬記念は良が18回、稍重が2回。重や不良はありません。 <span class="sub">出典 <a href="https://yutakani-nikki.com/2026/12/24/arima-kinen-2026-weather-nakayama-racecourse/">過去20回の集計</a></span></dd></div><div><dt>Xの見方</dt><dd>昨年以前の投稿では「時計が速い馬場なら内枠有利、時計がかかる馬場ならマクリが決まる」という見方が目立ちます。 <span class="sub">出典 <a href="https://x.com/tachikawayuma/status/2003950425213649401">X 立川優馬</a>、<a href="https://x.com/netkeiba_umai/status/2004121717233668376">X netkeiba</a></span></dd></div><div><dt>道悪の得意</dt><dd>メイショウタバルは5戦4勝、アドマイヤテラは3勝2着1回。レガレイラは4戦して3着以内がありません。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-doaku/">競馬TIMES</a></span></dd></div></dl>
+<h3>シミュレーションへの反映</h3><p>初期値の「予報から」は、8割を良、2割を稍重として走らせます。「内側の傷み」は、3〜4コーナーで内の2頭分ほどを通る馬が余計に脚を使い、騎手も少し外を選ぶ設定です。道悪の得意・苦手は上の成績から3頭だけ付けました。割合と影響の大きさは仮の値です。当日朝にJRAの発表が出たら、上の「馬場」と「内側の傷み」を選び直してください。</p></section>
 <section class="band" id="lapsec" style="padding-top:0"><h2>近走の実測ラップ</h2><p>各馬の走破タイムと上がり3Fを、同じレースのラップと比べました。この位置と末脚を、シミュレーションの位置取りと直線の伸びに使っています。</p>
 <div class="lmw"><span>末脚が速い</span><div id="lm" role="img" aria-label="横軸が残り600mでの位置、縦軸が末脚の速さの分布図。数値は下の表にあります"></div><span>末脚が遅い</span><p><span>先頭に近い</span><span>残り600mでの位置</span><span>後方</span></p></div>
 <p class="sub">後ろにいた馬ほど上がりは速く出るため、縦軸ではその分を差し引いています。走数の少ない馬は中央寄りで、9番は図の下端より遅い値です。重なる馬は少しずらしています。4番と6番は計算に必要なレース全体の上がりを確認できず、図に入れていません。</p>
@@ -110,6 +114,9 @@ const ELEV=[[0,3.6],[130,3.2],[330,1.6],[523,.9],[650,.1],[760,2.2],[833,2.4],[1
 const elev=d=>{for(let i=1;i<ELEV.length;i++)if(d<=ELEV[i][0]){const a=ELEV[i-1],b=ELEV[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0])}return 2.4};
 const GR=Float64Array.from({length:301},(_,i)=>(elev(i*10+10)-elev(i*10))/10);
 const corner=d=>(d>130&&d<523)||(d>963&&d<1356)||(d>1796&&d<2190);
+const GOOD=.8; // 「予報から」を選んだとき良馬場になる割合(残りは稍重)。予報と過去20回(良18回)を見て置いた値
+// 内柵沿いの傷み: 3〜4コーナーの内側2頭分ほどを通ると、余計に脚を使う
+const worn=(d,l)=>((d>130&&d<523)||(d>1796&&d<2190))&&l<2.6?1-l/2.6*.5:0;
 // style: 先頭からどれだけ離れて運びたいか(m)
 const TUNE={form:.8,pace:0,wide:.2,ex:.3,floor:.96,dr:.94,v0:9.5,sl:2.2,E:145}; // ばらつき(秒)、ペース、外回りの損、末脚、失速の下限、前に馬がいるときの消耗
 const WANT={n:0,s:5,d:14,o:24};
@@ -117,7 +124,7 @@ const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t
 const nrm=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.28318*r());
 // ent: [{i,st,ab(秒, 大きいほど速い),wet,kick(-1持続,0,1瞬発)}]  cfg:{going,pace}
 function simulate(ent,cfg,sd,rec){
- const r=rng(sd),n=ent.length,go=cfg.going,nN=ent.filter(e=>e.st==='n').length,nS=ent.filter(e=>e.st==='s').length;
+ const r=rng(sd),n=ent.length,go=cfg.going==='auto'?(rng(sd^0x5bd1e995)()<GOOD?0:1):+cfg.going,wear=+cfg.wear||0,nN=ent.filter(e=>e.st==='n').length,nS=ent.filter(e=>e.st==='s').length;
  const P=Math.max(-1.4,Math.min(1.4,(cfg.pace==='auto'?Math.max(-1,Math.min(1,(nN-1.6)*.5+(nS-4)*.12)):+cfg.pace)+nrm(r)*(cfg.pace==='auto'?.4:.15)));
  const slow=1-go*.0095;
  const h=ent.map(e=>{const form=nrm(r)*TUNE.form+e.ab+e.wet*go*.09,vb=V0*slow*(1+form/150);
@@ -151,44 +158,45 @@ function simulate(ent,cfg,sd,rec){
    if(nx){if(near<6)x.dr=1;if(tv>nx.v-.05&&near<4.6){
      if(out&&(spurt||x.l<LW*4||near<3))x.l+=LW*DT*(spurt?1.5:.5);else if(inn&&x.l>LW*.9)x.l-=LW*DT*.5;
      if(near<3.2){if(spurt&&!x.t&&tv>nx.v+.4)x.blk+=DT;tv=Math.min(tv,nx.v-(near<2.5?.35:0))}}}
-   else if(!spurt&&inn&&x.l>.3&&x.d>90)x.l=Math.max(.3,x.l-LW*DT*(x.d<520?1.1:.25));
+   else if(!spurt&&wear&&out&&rem<1000&&x.l<wear*1.3)x.l+=LW*DT*.3; // 傷んだ内を少し避ける
+   else if(!spurt&&inn&&x.l>(rem<1000?wear*1.3:0)+.3&&x.d>90)x.l=Math.max(.3,x.l-LW*DT*(x.d<520?1.1:.25));
    if(x.l<.3)x.l=.3;
    const ac=t<9?2.3:spurt?.5:.7;x.v+=Math.max(-1.1,Math.min(ac,tv-x.v))*DT;
    if(t<=DT)x.v=TUNE.v0-x.late*7;
    let step=x.v*DT/(corner(x.d)?1+x.l/125*(x.d<523?.12:TUNE.wide):1),p=x.d;const raw=step;
    if(nx&&!x.t&&Math.abs(nx.l-x.l)<LW*.8&&nx.d-x.d-step<2.5)step=Math.min(step,Math.max(step*.88,nx.d-2.5-x.d));
    if(corner(x.d))x.wide+=x.v*DT-raw;
-   x.E-=DT*Math.pow(x.v/x.vb,KP)*(1+g*4.5)*(x.dr?TUNE.dr:1);x.d+=step;
+   x.E-=DT*Math.pow(x.v/x.vb,KP)*(1+g*4.5)*(x.dr?TUNE.dr:1)*(1+wear*.035*worn(x.d,x.l));x.d+=step;
    if(!x.t&&x.d>=DIST){x.t=t-DT+(DIST-p)/step*DT;done++}
   }
   if(!c4&&ld>=1993)c4=h.map(x=>ord.indexOf(x)+1);
   if(rec)fr.push(h.map(x=>[x.d,x.l,x.v]));
  }
- return{t:h.map(x=>x.t||230),P,fr,h,c4};
+ return{t:h.map(x=>x.t||230),P,fr,h,c4,go};
 }
 </script>
 <script>{
 const $=i=>document.getElementById(i),N=4000;
 const ST={n:'逃げ',s:'先行',d:'差し',o:'追込'},GO=['良','稍重','重','不良'],KI={1:'瞬発力',0:'標準',[-1]:'持続力'};
 // 名前, 性齢, 斤量, 騎手, 想定オッズ, 脚質, 脚質が推定か, メモ, 道悪, 末脚の型
-const H=[['クロワデュノール','牡4',58,'C.デムーロ',8.5,'s',0,'前走ジャパンC5着'],['ダノンデサイル','牡5',58,'戸崎圭太',5.2,'d',0,'前走ジャパンC3着',0,1],['エコロディノス','牡4',58,'田口貫太',68.8,'s',0,'前走京都大賞典1着'],['アドマイヤテラ','牡5',58,'岩田康誠',30,'d',0,'前走凱旋門賞11着'],['ファミリータイム','牡5',58,'菅原明良',60,'s',0,'前走アルゼンチン共和国杯1着'],['ヴェルテンベルク','牡6',58,'横山典弘',110.3,'o',0,'前走ジャパンC'],['コスモキュランダ','牡5',58,'丹内祐次',60,'n',0,'前走ジャパンC15着'],['メイショウタバル','牡5',58,'武豊',15.6,'n',0,'前走ジャパンC11着',1,-1],['スティンガーグラス','牡5',58,'T.マーカンド',42.5,'o',0,'前走宝塚記念13着'],['マスカレードボール','牡4',58,'C.ルメール',7.7,'d',0,'前走ジャパンC4着'],['レガレイラ','牝5',56,'岩田望来',8,'d',0,'天皇賞(秋)3着'],['ヘデントール','牡5',58,'A.プーシャン',13.8,'d',0,'前走ジャパンC8着'],['ロブチェン','牡3',56,'松山弘平',5,'s',0,'前走菊花賞14着',0,-1],['ジュウリョクピエロ','牝3',54,'今村聖奈',18.6,'o',0,'前走エリザベス女王杯11着',0,1],['バステール','牡3',56,'川田将雅',10.3,'o',0,'前走菊花賞2着',0,1],['ゴリアット','セ6',58,'C.スミヨン',9.8,'d',0,'前走ジャパンC6着']]
+const H=[['クロワデュノール','牡4',58,'C.デムーロ',8.5,'s',0,'前走ジャパンC5着'],['ダノンデサイル','牡5',58,'戸崎圭太',5.2,'d',0,'前走ジャパンC3着',0,1],['エコロディノス','牡4',58,'田口貫太',68.8,'s',0,'前走京都大賞典1着'],['アドマイヤテラ','牡5',58,'岩田康誠',30,'d',0,'前走凱旋門賞11着',1],['ファミリータイム','牡5',58,'菅原明良',60,'s',0,'前走アルゼンチン共和国杯1着'],['ヴェルテンベルク','牡6',58,'横山典弘',110.3,'o',0,'前走ジャパンC'],['コスモキュランダ','牡5',58,'丹内祐次',60,'n',0,'前走ジャパンC15着'],['メイショウタバル','牡5',58,'武豊',15.6,'n',0,'前走ジャパンC11着',1,-1],['スティンガーグラス','牡5',58,'T.マーカンド',42.5,'o',0,'前走宝塚記念13着'],['マスカレードボール','牡4',58,'C.ルメール',7.7,'d',0,'前走ジャパンC4着'],['レガレイラ','牝5',56,'岩田望来',8,'d',0,'天皇賞(秋)3着',-1],['ヘデントール','牡5',58,'A.プーシャン',13.8,'d',0,'前走ジャパンC8着'],['ロブチェン','牡3',56,'松山弘平',5,'s',0,'前走菊花賞14着',0,-1],['ジュウリョクピエロ','牝3',54,'今村聖奈',18.6,'o',0,'前走エリザベス女王杯11着',0,1],['バステール','牡3',56,'川田将雅',10.3,'o',0,'前走菊花賞2着',0,1],['ゴリアット','セ6',58,'C.スミヨン',9.8,'d',0,'前走ジャパンC6着']]
  .map((a,i)=>({i,no:i+1,fr:i>>1,name:a[0],sex:a[1],kg:a[2],jk:a[3],est:a[6],memo:a[7],def:{odds:a[4],st:a[5],adj:0,wet:a[8]||0,kk:'auto',out:false}}));
 // 標準条件での勝率が想定オッズの支持率に一致するように求めた、馬ごとの補正(秒)
-const FIT=[-.58,.18,-.40,-.41,-.35,-.20,-.03,.05,-.11,-.16,-.06,.03,.38,.11,.41,.56];
+const FIT=[-.40,.33,-.26,-.41,-.35,-.27,.13,.10,-.27,-.26,-.14,-.08,.29,.05,.31,.47];
 const CAP=[['#fff','#111'],['#1c1c1c','#fff'],['#e0252f','#fff'],['#1f62d0','#fff'],['#ffd91f','#111'],['#159a4b','#fff'],['#ff8a1c','#111'],['#ff9cc0','#111']];
 const cap=(h,css='')=>`<span class="cap" title="${h.name}" style="${css}background:${CAP[h.fr][0]};color:${CAP[h.fr][1]}">${h.no}</span>`;
-const SEL=['going','pace','base','speed','cam'];
-const fresh=()=>({v:1,going:'0',pace:'auto',base:'lap',speed:'4',cam:'-1',h:H.map(h=>({...h.def}))});
+const SEL=['going','wear','pace','base','speed','cam'];
+const fresh=()=>({v:1,going:'auto',wear:'1',pace:'auto',base:'lap',speed:'4',cam:'-1',h:H.map(h=>({...h.def}))});
 let S=fresh();const KEY='arima2026-lap';
 const load=o=>{if(o&&o.v===1&&o.h?.length===16){const f=fresh();S={...f,h:f.h.map((d,i)=>({...d,...o.h[i]}))};for(const k of SEL)if(o[k]!=null)S[k]=o[k]}};
 // 前の版で保存された設定を引き継ぐ。初期値のままだった項目は新しい初期値にする
-const old=o=>{if(!o||o.v!==1||o.h?.length!==16)return;if(o.h[0].kk)return load(o);const K=[0,1,0,0,0,0,0,-1,0,0,0,0,-1,1,1,0];load({...o,base:o.base==='0.5'?'lap':o.base,h:o.h.map((x,i)=>{const y={odds:x.odds,adj:x.adj,wet:x.wet,out:x.out};if(x.st!==(i===8?'d':H[i].def.st))y.st=x.st;if(x.kick!=null&&x.kick!==K[i])y.kk=String(x.kick);return y})})};
+const old=o=>{if(!o||o.v!==1||o.h?.length!==16)return;if(o.h[0].kk)return load(o.wear!=null?o:{...o,going:o.going==='0'?'auto':o.going,h:o.h.map((x,i)=>x.wet===(i===7?1:0)?{...x,wet:H[i].def.wet}:x)});const K=[0,1,0,0,0,0,0,-1,0,0,0,0,-1,1,1,0];load({...o,going:o.going==='0'?'auto':o.going,base:o.base==='0.5'?'lap':o.base,h:o.h.map((x,i)=>{const y={odds:x.odds,adj:x.adj,out:x.out};if(x.wet!==(i===7?1:0))y.wet=x.wet;if(x.st!==(i===8?'d':H[i].def.st))y.st=x.st;if(x.kick!=null&&x.kick!==K[i])y.kk=String(x.kick);return y})})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const entries=()=>{const run=H.filter(h=>!S.h[h.i].out),sum=run.reduce((a,h)=>a+1/S.h[h.i].odds,0);
  return run.map(h=>{const s=S.h[h.i];const l=LAP[h.i],w=l.n/(l.n+1.5),lap=S.base==='lap',keep=s.st===h.def.st&&l.n;
   // 運びたい位置は近走の実測(残り600mでの差)を、走数に応じて脚質の標準値と混ぜる
   return{i:h.i,st:s.st,wet:s.wet,want:keep?w*l.back*16.7*(s.st==='n'?.8:1)+(1-w)*WANT[s.st]:undefined,kick:s.kk==='auto'?Math.max(-1.5,Math.min(1.5,l.kick*2.5)):+s.kk,ab:.45*Math.log(1/s.odds/sum)+.8+FIT[h.i]*(lap?.5:+S.base)+(lap?.5*l.tm:0)+s.adj*.1}})};
-const cfg=()=>({going:+S.going,pace:S.pace});
+const cfg=()=>({going:S.going,wear:+S.wear,pace:S.pace});
 
 // ---- 4000回の試行(別スレッド。使えない環境では少しずつ実行) ----
 function Batch(ent,c,n,from,A){
@@ -222,7 +230,7 @@ const cross=(k,d)=>{const f=R.fr;let a=0,b=f.length-1;while(b-a>1){const c=a+b>>
 const mt=s=>{const z=Math.round(s*10);return`${Math.floor(z/600)}:${String(Math.floor(z%600/10)).padStart(2,'0')}.${z%10}`};
 const gap=s=>{const l=s*7;return l<.06?'ハナ':l<.16?'アタマ':l<.35?'クビ':l<.62?'1/2':l<.9?'3/4':l<10?`${Math.round(l*2)/2}`:'大差'};
 function race(sd){
- seed=sd;const ent=entries(),sim=simulate(ent,cfg(),sd,true);R={fr:sim.fr,P:sim.P,going:+S.going};
+ seed=sd;const ent=entries(),sim=simulate(ent,cfg(),sd,true);R={fr:sim.fr,P:sim.P,going:sim.go};
  R.hs=ent.map((e,k)=>({k,h:H[e.i],T:sim.t[k],late:sim.h[k].late,blk:sim.h[k].blk,wide:sim.h[k].wide,ph:k*1.7}));
  R.rank=[...R.hs].sort((a,b)=>a.T-b.T);R.win=R.rank[0].T;R.end=R.rank.at(-1).T+.4;
  for(const x of R.hs){x.up=x.T-cross(x.k,1900);x.ps=[]}
@@ -372,7 +380,7 @@ $('again').onclick=()=>{view=-1;clock=0;playing=true;said=0;result(false);if(sti
 $('skip').onclick=finish;
 $('pick').onclick=e=>{const b=e.target.closest('button');if(b){view=+b.dataset.v;formation()}};
 $('reset').onclick=()=>{const{speed,cam}=S;S={...fresh(),speed,cam};save();form();monte()};
-const boot=d=>{try{const n=localStorage.getItem(KEY);n?load(JSON.parse(n)):old(JSON.parse(localStorage.getItem('arima2026')))}catch{}old(d?.S);form();race(d?.seed??rand());monte();ro.observe(cv);if(still)finish();requestAnimationFrame(tick)};
+const boot=d=>{try{const n=localStorage.getItem(KEY);n?old(JSON.parse(n)):old(JSON.parse(localStorage.getItem('arima2026')))}catch{}old(d?.S);form();race(d?.seed??rand());monte();ro.observe(cv);if(still)finish();requestAnimationFrame(tick)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,seed}));hot?.ready?hot.ready(boot):boot(hot?.data);
 window.__sim={get x(){const d=R.hs.map(x=>at(x,clock)[0]),vw=Math.max(34,Math.min(60,W/15)),i=R.hs.findIndex(x=>x.h.i===+S.cam);return{t:clock,win:R.win,x:.86+((i<0?Math.max(...d):d[i])-cam)/vw}},get R(){return R},seek:t=>{playing=false;clock=t;paint()}};
 }

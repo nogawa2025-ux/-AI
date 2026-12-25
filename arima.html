@@ -62,7 +62,7 @@ ol{list-style:none;margin:0;padding:0}
 <section id="ctl" class="band"><p id="call" aria-live="polite"></p><div id="order" aria-label="現在の順位"></div>
 <div class="row"><button class="go" id="go">新しくレースを走らせる</button><button id="again">同じレースを再生</button><button id="skip">結果まで飛ばす</button>
 <label>再生速度<select id="speed"><option value="1">等倍</option><option value="4">4倍</option><option value="10">10倍</option></select></label>
-<label>馬場<select id="going"><option value="auto">予報から(良8割)</option><option value="0">良</option><option value="1">稍重</option><option value="2">重</option><option value="3">不良</option></select></label>
+<label>馬場<select id="going"><option value="auto">予報から(良5割)</option><option value="0">良</option><option value="1">稍重</option><option value="2">重</option><option value="3">不良</option></select></label>
 <label>内側の傷み<select id="wear"><option value="0">なし</option><option value="1">あり(JRA発表)</option><option value="2">ひどい</option></select></label>
 <label>ペース<select id="pace"><option value="auto">脚質から自動</option><option value="-0.8">スロー</option><option value="0">平均</option><option value="0.8">ハイ</option></select></label>
 <label>能力の基準<select id="base"><option value="lap">オッズ+近走ラップ</option><option value="0.5">オッズと展開を半々</option><option value="1">オッズに合わせる</option><option value="0">展開を重視</option></select></label>
@@ -73,8 +73,8 @@ ol{list-style:none;margin:0;padding:0}
 <section class="band two" style="padding-top:0"><div><h2>4000回走らせたときの成績</h2><p class="sub" id="prog"></p><div class="key"><span><i style="background:var(--red)"></i>1着</span><span><i style="background:var(--mid)"></i>2着以内</span><span><i style="background:var(--low)"></i>3着以内</span><span>右の数字は勝率と、勝率から逆算した適正オッズ</span></div><ol id="prob"></ol></div>
 <div><h3>ペース別の勝率</h3><table class="pt"><thead><tr><th>馬</th><th>スロー</th><th>平均</th><th>ハイ</th></tr></thead><tbody id="pp"></tbody></table><p class="sub" id="pn"></p>
 <h3>出やすい馬連</h3><ol id="q" class="combo"></ol><h3 style="margin-top:22px">出やすい3連複</h3><ol id="t" class="combo"></ol></div></section>
-<section class="band" id="baba" style="padding-top:0"><h2>馬場と天気</h2><p>12月25日時点で分かっていることです。今週のクッション値と馬場状態は、確認した時点ではまだ見つかりませんでした。</p><dl><div><dt>芝の傷み</dt><dd>JRAは先週、<b>3コーナーから4コーナーの内柵沿いに傷みがある</b>と発表。日曜の雨の前から出ていた傷みです。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>芝の硬さ</dt><dd>クッション値は12月18日9.4、19日9.6、20日9.7で、いずれも標準(8〜10)の範囲。12月6日は10.1でした。20日は雨で悪化する前の測定です。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a>、<a href="https://x.com/pog_info_update/status/2129371499521818865">X POG-INFO</a></span></dd></div><div><dt>先週の馬場</dt><dd>19日(土)は終日、良。20日(日)は雨で稍重から重、<b>12レースでは不良</b>まで悪化しました。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>19日の時計</dt><dd>良馬場のターコイズS(芝1600m)は1分32秒3。勝ったジョイフルニュースは4コーナーで外を回り、上がり34.0秒で5馬身差でした。 <span class="sub">出典 <a href="https://news.yahoo.co.jp/articles/dded9658868a29e770979b9674a71e1635f3787a">SPAIA競馬</a></span></dd></div><div><dt>雨の予報</dt><dd>25日(金)の日中に合わせて17mmの雨の予報。当日の馬場は、この雨の乾き方で決まります。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>週末の天気</dt><dd>気象庁の25日11時の発表では、26日(土)は晴れ後くもり、<b>27日(日)は晴れ時々くもり</b>。26日に雪を見込む予報も一部にありました。 <span class="sub">出典 <a href="https://www.data.jma.go.jp/multi/yoho/yoho_detail.html?code=120010">気象庁</a>、<a href="https://tenki.jp/forecast/3/15/4510/12204/">tenki.jp</a></span></dd></div><div><dt>過去の馬場</dt><dd>過去20回の有馬記念は良が18回、稍重が2回。重や不良はありません。 <span class="sub">出典 <a href="https://yutakani-nikki.com/2026/12/24/arima-kinen-2026-weather-nakayama-racecourse/">過去20回の集計</a></span></dd></div><div><dt>Xの見方</dt><dd>昨年以前の投稿では「時計が速い馬場なら内枠有利、時計がかかる馬場ならマクリが決まる」という見方が目立ちます。 <span class="sub">出典 <a href="https://x.com/tachikawayuma/status/2003950425213649401">X 立川優馬</a>、<a href="https://x.com/netkeiba_umai/status/2004121717233668376">X netkeiba</a></span></dd></div><div><dt>道悪の得意</dt><dd>メイショウタバルは5戦4勝、アドマイヤテラは3勝2着1回。レガレイラは4戦して3着以内がありません。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-doaku/">競馬TIMES</a></span></dd></div></dl>
-<h3>シミュレーションへの反映</h3><p>初期値の「予報から」は、8割を良、2割を稍重として走らせます。「内側の傷み」は、3〜4コーナーで内の2頭分ほどを通る馬が余計に脚を使い、騎手も少し外を選ぶ設定です。道悪の得意・苦手は上の成績から3頭だけ付けました。割合と影響の大きさは仮の値です。当日朝にJRAの発表が出たら、上の「馬場」と「内側の傷み」を選び直してください。</p></section>
+<section class="band" id="baba" style="padding-top:0"><h2>馬場と天気</h2><p>12月25日(金)午後に確認した内容です。26日と27日の朝に、JRAの発表が更新されます。</p><dl><div><dt>いまの馬場</dt><dd>25日(金)正午の発表で、<b>芝は重</b>、ダートは不良。天候は雨です。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>芝の硬さ</dt><dd>25日10時30分のクッション値は<b>7.7で「やや軟らかめ」</b>。先週は18日9.4、19日9.6、20日9.7でした。今開催でいちばん軟らかい値です。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/cushion/">JRA</a></span></dd></div><div><dt>芝の水分</dt><dd>25日10時30分の含水率は、ゴール前14.0%、4コーナー15.0%。20日の朝は11.1%と13.2%でした。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/moist/">JRA</a></span></dd></div><div><dt>芝の傷み</dt><dd>コース全体の内側に傷みがあり、<b>3コーナーから正面直線の内側は特に目立つ</b>と発表。内柵を最も内に置くAコースです。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>雨の量</dt><dd>20日(日)23.5mm、21日3.0mm、24日(木)21.5mm、25日は正午までに4.0mm。 <span class="sub">出典 <a href="https://www.jra.go.jp/keiba/baba/">JRA</a></span></dd></div><div><dt>先週の馬場</dt><dd>19日(土)は終日、良。20日(日)は雨で稍重から重、12レースでは不良まで悪化しました。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-baba/">競馬TIMES</a></span></dd></div><div><dt>19日の時計</dt><dd>良馬場のターコイズS(芝1600m)は1分32秒3。勝ったジョイフルニュースは4コーナーで外を回り、上がり34.0秒で5馬身差でした。 <span class="sub">出典 <a href="https://news.yahoo.co.jp/articles/dded9658868a29e770979b9674a71e1635f3787a">SPAIA競馬</a></span></dd></div><div><dt>週末の天気</dt><dd>25日13時の発表では、25日の雨は夜にやむ見込み。26日(土)は晴れて昼過ぎからくもり、<b>27日(日)は晴れ時々くもり</b>で降水確率20%です。 <span class="sub">出典 <a href="https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=120000">気象庁</a></span></dd></div><div><dt>過去の馬場</dt><dd>過去20回の有馬記念は良が18回、稍重が2回。重や不良はありません。 <span class="sub">出典 <a href="https://yutakani-nikki.com/2026/12/24/arima-kinen-2026-weather-nakayama-racecourse/">過去20回の集計</a></span></dd></div><div><dt>Xの見方</dt><dd>昨年以前の投稿では「時計が速い馬場なら内枠有利、時計がかかる馬場ならマクリが決まる」という見方が目立ちます。 <span class="sub">出典 <a href="https://x.com/tachikawayuma/status/2003950425213649401">X 立川優馬</a>、<a href="https://x.com/netkeiba_umai/status/2004121717233668376">X netkeiba</a></span></dd></div><div><dt>道悪の得意</dt><dd>メイショウタバルは5戦4勝、アドマイヤテラは3勝2着1回。レガレイラは4戦して3着以内がありません。 <span class="sub">出典 <a href="https://keiba-times.com/arima-kinen-2026-doaku/">競馬TIMES</a></span></dd></div></dl>
+<h3>シミュレーションへの反映</h3><p>初期値の「予報から」は、良5割、稍重4割、重1割で走らせます。いまは重ですが、26日から晴れて乾く予報だからです。「内側の傷み」は、3コーナーから正面直線を中心に、内の2頭分ほどを通る馬が余計に脚を使い、騎手も少し外を選ぶ設定です。道悪の得意・苦手は上の成績から3頭だけ付けました。割合と影響の大きさは仮の値です。当日朝にJRAの発表が出たら、上の「馬場」と「内側の傷み」を選び直してください。</p></section>
 <section class="band" id="lapsec" style="padding-top:0"><h2>近走の実測ラップ</h2><p>各馬の走破タイムと上がり3Fを、同じレースのラップと比べました。この位置と末脚を、シミュレーションの位置取りと直線の伸びに使っています。</p>
 <div class="lmw"><span>末脚が速い</span><div id="lm" role="img" aria-label="横軸が残り600mでの位置、縦軸が末脚の速さの分布図。数値は下の表にあります"></div><span>末脚が遅い</span><p><span>先頭に近い</span><span>残り600mでの位置</span><span>後方</span></p></div>
 <p class="sub">後ろにいた馬ほど上がりは速く出るため、縦軸ではその分を差し引いています。走数の少ない馬は中央寄りで、9番は図の下端より遅い値です。重なる馬は少しずらしています。4番と6番は計算に必要なレース全体の上がりを確認できず、図に入れていません。</p>
@@ -114,9 +114,9 @@ const ELEV=[[0,3.6],[130,3.2],[330,1.6],[523,.9],[650,.1],[760,2.2],[833,2.4],[1
 const elev=d=>{for(let i=1;i<ELEV.length;i++)if(d<=ELEV[i][0]){const a=ELEV[i-1],b=ELEV[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0])}return 2.4};
 const GR=Float64Array.from({length:301},(_,i)=>(elev(i*10+10)-elev(i*10))/10);
 const corner=d=>(d>130&&d<523)||(d>963&&d<1356)||(d>1796&&d<2190);
-const GOOD=.8; // 「予報から」を選んだとき良馬場になる割合(残りは稍重)。予報と過去20回(良18回)を見て置いた値
-// 内柵沿いの傷み: 3〜4コーナーの内側2頭分ほどを通ると、余計に脚を使う
-const worn=(d,l)=>((d>130&&d<523)||(d>1796&&d<2190))&&l<2.6?1-l/2.6*.5:0;
+const GO3=[0,0,0,0,0,1,1,1,1,2]; // 「予報から」の馬場。良5・稍重4・重1の割合(25日正午は重、26〜27日は晴れ予報から置いた仮の値)
+// 内側の傷み: 内の2頭分ほどを通ると余計に脚を使う。3コーナーから正面直線は強め、ほかは弱め
+const worn=(d,l)=>l<2.6?(1-l/2.6*.5)*(d<833||d>1796?1:.4):0;
 // style: 先頭からどれだけ離れて運びたいか(m)
 const TUNE={form:.8,pace:0,wide:.2,ex:.3,floor:.96,dr:.94,v0:9.5,sl:2.2,E:145}; // ばらつき(秒)、ペース、外回りの損、末脚、失速の下限、前に馬がいるときの消耗
 const WANT={n:0,s:5,d:14,o:24};
@@ -124,7 +124,7 @@ const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t
 const nrm=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.28318*r());
 // ent: [{i,st,ab(秒, 大きいほど速い),wet,kick(-1持続,0,1瞬発)}]  cfg:{going,pace}
 function simulate(ent,cfg,sd,rec){
- const r=rng(sd),n=ent.length,go=cfg.going==='auto'?(rng(sd^0x5bd1e995)()<GOOD?0:1):+cfg.going,wear=+cfg.wear||0,nN=ent.filter(e=>e.st==='n').length,nS=ent.filter(e=>e.st==='s').length;
+ const r=rng(sd),n=ent.length,go=cfg.going==='auto'?GO3[rng(sd^0x5bd1e995)()*10|0]:+cfg.going,wear=+cfg.wear||0,nN=ent.filter(e=>e.st==='n').length,nS=ent.filter(e=>e.st==='s').length;
  const P=Math.max(-1.4,Math.min(1.4,(cfg.pace==='auto'?Math.max(-1,Math.min(1,(nN-1.6)*.5+(nS-4)*.12)):+cfg.pace)+nrm(r)*(cfg.pace==='auto'?.4:.15)));
  const slow=1-go*.0095;
  const h=ent.map(e=>{const form=nrm(r)*TUNE.form+e.ab+e.wet*go*.09,vb=V0*slow*(1+form/150);
@@ -166,7 +166,7 @@ function simulate(ent,cfg,sd,rec){
    let step=x.v*DT/(corner(x.d)?1+x.l/125*(x.d<523?.12:TUNE.wide):1),p=x.d;const raw=step;
    if(nx&&!x.t&&Math.abs(nx.l-x.l)<LW*.8&&nx.d-x.d-step<2.5)step=Math.min(step,Math.max(step*.88,nx.d-2.5-x.d));
    if(corner(x.d))x.wide+=x.v*DT-raw;
-   x.E-=DT*Math.pow(x.v/x.vb,KP)*(1+g*4.5)*(x.dr?TUNE.dr:1)*(1+wear*.035*worn(x.d,x.l));x.d+=step;
+   x.E-=DT*Math.pow(x.v/x.vb,KP)*(1+g*4.5)*(x.dr?TUNE.dr:1)*(1+wear*.018*worn(x.d,x.l));x.d+=step;
    if(!x.t&&x.d>=DIST){x.t=t-DT+(DIST-p)/step*DT;done++}
   }
   if(!c4&&ld>=1993)c4=h.map(x=>ord.indexOf(x)+1);
@@ -182,7 +182,7 @@ const ST={n:'逃げ',s:'先行',d:'差し',o:'追込'},GO=['良','稍重','重',
 const H=[['クロワデュノール','牡4',58,'C.デムーロ',8.5,'s',0,'前走ジャパンC5着'],['ダノンデサイル','牡5',58,'戸崎圭太',5.2,'d',0,'前走ジャパンC3着',0,1],['エコロディノス','牡4',58,'田口貫太',68.8,'s',0,'前走京都大賞典1着'],['アドマイヤテラ','牡5',58,'岩田康誠',30,'d',0,'前走凱旋門賞11着',1],['ファミリータイム','牡5',58,'菅原明良',60,'s',0,'前走アルゼンチン共和国杯1着'],['ヴェルテンベルク','牡6',58,'横山典弘',110.3,'o',0,'前走ジャパンC'],['コスモキュランダ','牡5',58,'丹内祐次',60,'n',0,'前走ジャパンC15着'],['メイショウタバル','牡5',58,'武豊',15.6,'n',0,'前走ジャパンC11着',1,-1],['スティンガーグラス','牡5',58,'T.マーカンド',42.5,'o',0,'前走宝塚記念13着'],['マスカレードボール','牡4',58,'C.ルメール',7.7,'d',0,'前走ジャパンC4着'],['レガレイラ','牝5',56,'岩田望来',8,'d',0,'天皇賞(秋)3着',-1],['ヘデントール','牡5',58,'A.プーシャン',13.8,'d',0,'前走ジャパンC8着'],['ロブチェン','牡3',56,'松山弘平',5,'s',0,'前走菊花賞14着',0,-1],['ジュウリョクピエロ','牝3',54,'今村聖奈',18.6,'o',0,'前走エリザベス女王杯11着',0,1],['バステール','牡3',56,'川田将雅',10.3,'o',0,'前走菊花賞2着',0,1],['ゴリアット','セ6',58,'C.スミヨン',9.8,'d',0,'前走ジャパンC6着']]
  .map((a,i)=>({i,no:i+1,fr:i>>1,name:a[0],sex:a[1],kg:a[2],jk:a[3],est:a[6],memo:a[7],def:{odds:a[4],st:a[5],adj:0,wet:a[8]||0,kk:'auto',out:false}}));
 // 標準条件での勝率が想定オッズの支持率に一致するように求めた、馬ごとの補正(秒)
-const FIT=[-.40,.33,-.26,-.41,-.35,-.27,.13,.10,-.27,-.26,-.14,-.08,.29,.05,.31,.47];
+const FIT=[-0.36,0.34,-0.23,-0.39,-0.37,-0.18,0.16,0.11,-0.29,-0.27,-0.13,-0.11,0.29,-0.03,0.27,0.44];
 const CAP=[['#fff','#111'],['#1c1c1c','#fff'],['#e0252f','#fff'],['#1f62d0','#fff'],['#ffd91f','#111'],['#159a4b','#fff'],['#ff8a1c','#111'],['#ff9cc0','#111']];
 const cap=(h,css='')=>`<span class="cap" title="${h.name}" style="${css}background:${CAP[h.fr][0]};color:${CAP[h.fr][1]}">${h.no}</span>`;
 const SEL=['going','wear','pace','base','speed','cam'];

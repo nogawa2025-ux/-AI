@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>競輪シミュレーター 玉野・平塚</title>
+<meta name="claude:search" content="玉野競輪と平塚競輪の2026年12月30日の出走表を使う競輪レースシミュレーター。レースを選び、得点・脚質・並びを変えて1万回計算し、着順の確率と買い目を見る。バンクを走るレース再生つき。濃い色の画面。">
+<style>
+:root{--bg:#10151c;--card:#1a222d;--line:#2e3a48;--tx:#e9eef4;--mut:#9fb0c2;--ac:#ffb938}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button[aria-pressed=true],.go{background:var(--ac);color:#1b1300;border-color:var(--ac);font-weight:700}
+:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+section{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:500;font-size:12px;text-align:left;white-space:nowrap}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line)}td{white-space:nowrap}
+td input,td select{padding:4px 6px;background:var(--bg);border-radius:6px}
+.num{width:68px}.nm{width:120px}
+.car{display:inline-block;width:24px;height:24px;line-height:24px;border-radius:5px;text-align:center;font-weight:700;font-size:14px;margin-right:2px}
+.bar{height:8px;border-radius:4px;background:var(--ac);min-width:1px}
+.track{width:120px;background:var(--bg);border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.grid section{margin:0}
+canvas{width:100%;display:block;background:#0c1116;border-radius:8px}
+#line{flex:1;min-width:180px}.err{color:#ff9d8f}
+</style>
+</head>
+<body><main>
+<h1>競輪シミュレーター</h1>
+<div class="mut" id="sub"></div>
+<div class="row" id="venues"></div>
+<div class="row" id="races"></div>
+<section>
+  <h2 id="title"></h2><div class="mut" id="info"></div>
+  <div class="scroll"><table id="entry"></table></div>
+  <div class="row"><label for="line">並び</label><input id="line" placeholder="例: 1-5/2-7-4/3-6"><button id="reset">元に戻す</button></div>
+  <div class="mut" id="hint"></div>
+  <div class="err" id="err" role="alert"></div>
+  <div class="row"><button class="go" id="sim">1万回シミュレーション</button><button id="play">1レース再生</button></div>
+</section>
+<section id="raceBox" hidden><h2>レース再生(残り2周)</h2><canvas id="cv" width="1000" height="520"></canvas><div id="replay" aria-live="polite" class="row"></div></section>
+<div id="out" aria-live="polite"></div>
+<p class="mut">競走得点・脚質・B回数・勝率・並び・直線の長さから着順を確率計算する簡易モデルです。落車・失格・当日の調子は考慮せず、係数は目安で、当日の結果を見て極端な確率を抑える調整をした以外、過去成績での検証はしていません。的中を保証するものではありません。車券は20歳以上、余裕のある範囲で。</p>
+<p class="mut">出走表・並び予想・結果: Kドリームス。取得時点のデータです。最新情報は主催者発表で確認してください。</p>
+</main>
+<script>
+/*DATA*/
+const DATA={"date":"2026-12-30","updated":"23:01","races":[{"venue":"tamano","no":1,"title":"チャレンジ予選","girls":false,"start":"20:50","line":"1-4/6-2-7/3-5","riders":[{"n":1,"name":"佐藤 魁皇","home":"熊本/23/127","cls":"A3","style":"逃","score":76.92,"B":15,"win":36.0},{"n":2,"name":"岡崎 昭次","home":"愛媛/55/67","cls":"A3","style":"追","score":72.91,"B":0,"win":4.1},{"n":3,"name":"宮田 龍一","home":"大阪/24/129","cls":"A3","style":"逃","score":71.77,"B":8,"win":38.8},{"n":4,"name":"荒木 真慈","home":"熊本/55/69","cls":"A3","style":"追","score":70.78,"B":0,"win":6.2},{"n":5,"name":"吉田 勇気","home":"大阪/38/117","cls":"A3","style":"両","score":70.23,"B":4,"win":3.2},{"n":6,"name":"森 佑樹","home":"岡山/40/94","cls":"A3","style":"逃","score":69.4,"B":12,"win":16.2},{"n":7,"name":"梶應 弘樹","home":"愛媛/61/57","cls":"A3","style":"追","score":62.2,"B":0,"win":0.0}],"result":[3,5,4,1,2,6,7]},
+{"venue":"tamano","no":2,"title":"チャレンジ予選","girls":false,"start":"21:10","line":"1-5-4/2-3/6-7","riders":[{"n":1,"name":"才迫 勇馬","home":"広島/37/95","cls":"A3","style":"逃","score":78.2,"B":19,"win":33.3},{"n":2,"name":"入田 龍馬","home":"鹿児島/23/125","cls":"A3","style":"逃","score":76.26,"B":10,"win":30.0},{"n":3,"name":"後田 康成","home":"長崎/53/75","cls":"A3","style":"追","score":71.35,"B":0,"win":9.3},{"n":4,"name":"鳥丸 晃順","home":"岡山/46/89","cls":"A3","style":"追","score":71.0,"B":0,"win":0.0},{"n":5,"name":"沢田 勇治","home":"山口/37/98","cls":"A3","style":"両","score":69.53,"B":2,"win":12.5},{"n":6,"name":"布居 翼","home":"和歌山/30/109","cls":"A3","style":"逃","score":66.9,"B":9,"win":0.0},{"n":7,"name":"中野 彰人","home":"和歌山/39/93","cls":"A3","style":"追","score":66.41,"B":0,"win":0.0}],"result":[1,5,2,4,3,7,6]},
+{"venue":"tamano","no":3,"title":"チャレンジ予選","girls":false,"start":"21:30","line":"1-2-6/3-7/4-5","riders":[{"n":1,"name":"滿田 光紀","home":"熊本/27/129","cls":"A3","style":"逃","score":80.0,"B":16,"win":62.5},{"n":2,"name":"安部 龍文","home":"大分/42/94","cls":"A3","style":"追","score":77.59,"B":1,"win":10.7},{"n":3,"name":"森川 康輔","home":"岐阜/29/111","cls":"A3","style":"両","score":75.2,"B":4,"win":44.1},{"n":4,"name":"玉村 元気","home":"香川/37/101","cls":"A3","style":"両","score":70.14,"B":7,"win":4.7},{"n":5,"name":"水木 裕聡","home":"高知/43/96","cls":"A3","style":"追","score":68.38,"B":0,"win":4.7},{"n":6,"name":"喜納 隆志","home":"沖縄/42/92","cls":"A3","style":"追","score":67.23,"B":0,"win":0.0},{"n":7,"name":"清水 広幸","home":"愛知/60/57","cls":"A3","style":"追","score":62.51,"B":0,"win":0.0}],"result":[1,2,6,3,5,4,7]},
+{"venue":"tamano","no":4,"title":"チャレンジ予選","girls":false,"start":"21:50","line":"1-2-4/3-5/6-7","riders":[{"n":1,"name":"松本 悠平","home":"高知/24/129","cls":"A3","style":"逃","score":81.0,"B":17,"win":68.0},{"n":2,"name":"宮崎 一彰","home":"高知/51/99","cls":"A3","style":"追","score":78.92,"B":0,"win":42.8},{"n":3,"name":"大中 拓磨","home":"兵庫/37/111","cls":"A3","style":"逃","score":74.89,"B":8,"win":20.6},{"n":4,"name":"大林 亮介","home":"香川/45/86","cls":"A3","style":"追","score":70.89,"B":0,"win":6.8},{"n":5,"name":"吉野 猛","home":"愛知/53/74","cls":"A3","style":"追","score":70.29,"B":0,"win":7.4},{"n":6,"name":"右近 陸人","home":"山口/26/127","cls":"A3","style":"逃","score":69.81,"B":16,"win":14.8},{"n":7,"name":"大竹 慎吾","home":"大分/61/55","cls":"A3","style":"追","score":65.23,"B":0,"win":0.0}],"result":[2,3,1,5,7,4,6]},
+{"venue":"tamano","no":5,"title":"Ａ級特予選","girls":false,"start":"22:10","line":"3-5-6/2-1/4-7","riders":[{"n":1,"name":"山口 龍也","home":"長崎/31/111","cls":"A1","style":"追","score":89.21,"B":0,"win":20.8},{"n":2,"name":"高橋 綜一郎","home":"大分/30/119","cls":"A1","style":"逃","score":89.0,"B":0,"win":33.3},{"n":3,"name":"森崎 英登","home":"愛知/27/125","cls":"A1","style":"逃","score":86.48,"B":14,"win":25.9},{"n":4,"name":"白井 優太朗","home":"広島/25/119","cls":"A1","style":"逃","score":83.96,"B":11,"win":11.1},{"n":5,"name":"三浦 稔希","home":"愛知/51/76","cls":"A1","style":"追","score":83.85,"B":0,"win":7.1},{"n":6,"name":"山出 裕幸","home":"福井/43/90","cls":"A2","style":"追","score":81.92,"B":0,"win":0.0},{"n":7,"name":"小谷 文康","home":"広島/48/94","cls":"A2","style":"追","score":78.83,"B":0,"win":0.0}],"result":[3,4,1,5,7,6,2]},
+{"venue":"tamano","no":6,"title":"Ａ級特予選","girls":false,"start":"22:30","line":"1-3-4/2-6-5/7","riders":[{"n":1,"name":"馬越 裕之","home":"奈良/26/127","cls":"A2","style":"逃","score":87.22,"B":10,"win":11.1},{"n":2,"name":"高橋 幸司","home":"沖縄/38/99","cls":"A1","style":"逃","score":87.1,"B":16,"win":6.6},{"n":3,"name":"田村 風起","home":"奈良/31/107","cls":"A1","style":"追","score":85.03,"B":0,"win":12.1},{"n":4,"name":"本村 隆文","home":"岐阜/48/81","cls":"A2","style":"追","score":83.18,"B":0,"win":8.6},{"n":5,"name":"萱島 大介","home":"大分/46/99","cls":"A2","style":"追","score":82.84,"B":0,"win":3.8},{"n":6,"name":"小山 峻汰","home":"熊本/26/125","cls":"A2","style":"逃","score":80.11,"B":3,"win":7.4},{"n":7,"name":"山田 純也","home":"岐阜/38/99","cls":"A2","style":"両","score":77.56,"B":3,"win":0.0}],"result":[7,1,2,3,5,4,6]},
+{"venue":"tamano","no":7,"title":"Ａ級特予選","girls":false,"start":"22:50","line":"2-3/4-5/1-6-7","riders":[{"n":1,"name":"藤井 優希","home":"山口/28/125","cls":"A1","style":"逃","score":90.9,"B":6,"win":33.3},{"n":2,"name":"布居 大地","home":"和歌山/29/111","cls":"A2","style":"逃","score":87.87,"B":7,"win":8.3},{"n":3,"name":"後藤 彰仁","home":"岐阜/41/92","cls":"A2","style":"追","score":85.11,"B":0,"win":7.4},{"n":4,"name":"新垣 慶晃","home":"沖縄/26/127","cls":"A2","style":"逃","score":84.52,"B":9,"win":13.0},{"n":5,"name":"竹内 真一","home":"福岡/45/89","cls":"A2","style":"追","score":84.3,"B":0,"win":11.5},{"n":6,"name":"宮本 佳樹","home":"香川/53/78","cls":"A2","style":"追","score":81.68,"B":0,"win":4.5},{"n":7,"name":"眞鍋 伸也","home":"香川/46/85","cls":"A2","style":"追","score":78.35,"B":0,"win":0.0}],"result":[2,3,1,5,6,4,7]},
+{"venue":"tamano","no":8,"title":"Ａ級特予選","girls":false,"start":"23:10","line":"2-5/1-3-7/4-6","riders":[{"n":1,"name":"山崎 駿哉","home":"岡山/29/113","cls":"A2","style":"逃","score":88.11,"B":14,"win":37.0},{"n":2,"name":"加藤 駿","home":"愛知/29/127","cls":"A2","style":"逃","score":86.15,"B":7,"win":15.0},{"n":3,"name":"芳野 匠","home":"愛媛/41/93","cls":"A1","style":"追","score":84.96,"B":2,"win":11.1},{"n":4,"name":"成海 大聖","home":"大分/27/123","cls":"A2","style":"逃","score":84.76,"B":11,"win":7.6},{"n":5,"name":"舛井 幹雄","home":"三重/54/71","cls":"A1","style":"追","score":84.3,"B":0,"win":8.6},{"n":6,"name":"梶山 裕次郎","home":"福岡/45/87","cls":"A2","style":"追","score":82.34,"B":0,"win":0.0},{"n":7,"name":"船曳 義之","home":"香川/49/83","cls":"A2","style":"追","score":78.54,"B":0,"win":0.0}],"result":[]},
+{"venue":"tamano","no":9,"title":"Ａ級初日特選","girls":false,"start":"23:30","line":"1-5/6/2/3-7/4","riders":[{"n":1,"name":"尾野 翔一","home":"福岡/27/127","cls":"A1","style":"逃","score":97.38,"B":11,"win":66.6},{"n":2,"name":"土生 敦弘","home":"大阪/27/117","cls":"A1","style":"逃","score":96.16,"B":10,"win":44.0},{"n":3,"name":"田中 和磨","home":"岡山/30/113","cls":"A1","style":"逃","score":94.92,"B":10,"win":30.7},{"n":4,"name":"西浦 仙哉","home":"三重/52/73","cls":"A1","style":"両","score":93.0,"B":3,"win":20.0},{"n":5,"name":"樫山 恭柄","home":"福岡/40/92","cls":"A1","style":"追","score":92.55,"B":0,"win":11.1},{"n":6,"name":"曽我 圭佑","home":"熊本/32/113","cls":"A1","style":"逃","score":92.11,"B":7,"win":18.5},{"n":7,"name":"吉本 哲郎","home":"広島/47/84","cls":"A1","style":"両","score":91.16,"B":1,"win":29.1}],"result":[]},
+{"venue":"hiratsuka","no":1,"title":"ガールズ予選１","girls":true,"start":"20:40","line":"5/1/2/3/4/6/7","riders":[{"n":1,"name":"高尾 貴美歌","home":"長崎/26/116","cls":"L1","style":"両","score":56.66,"B":6,"win":45.8},{"n":2,"name":"鈴木 美教","home":"静岡/32/112","cls":"L1","style":"両","score":55.66,"B":8,"win":44.0},{"n":3,"name":"渡口 まりあ","home":"山口/32/114","cls":"L1","style":"両","score":53.45,"B":21,"win":15.1},{"n":4,"name":"小林 真矢香","home":"石川/25/122","cls":"L1","style":"両","score":52.0,"B":3,"win":12.5},{"n":5,"name":"黒河内 由実","home":"長野/31/110","cls":"L1","style":"追","score":50.33,"B":0,"win":0.0},{"n":6,"name":"金田 舞夏","home":"福岡/24/124","cls":"L1","style":"両","score":48.83,"B":2,"win":0.0},{"n":7,"name":"栗山 百花","home":"神奈川/23/130","cls":"L1","style":"両","score":48.33,"B":5,"win":15.3}],"result":[2,1,5,6,4,3,7]},
+{"venue":"hiratsuka","no":2,"title":"ガールズ予選１","girls":true,"start":"21:00","line":"7/3/1/2/4/5/6","riders":[{"n":1,"name":"川上 いちご","home":"千葉/27/130","cls":"L1","style":"両","score":57.95,"B":17,"win":85.7},{"n":2,"name":"那須 萌美","home":"宮崎/36/114","cls":"L1","style":"両","score":56.62,"B":3,"win":33.3},{"n":3,"name":"當銘 沙恵美","home":"愛知/28/118","cls":"L1","style":"両","score":53.6,"B":6,"win":14.2},{"n":4,"name":"奥井 迪","home":"東京/45/106","cls":"L1","style":"逃","score":52.31,"B":9,"win":15.0},{"n":5,"name":"中野 咲","home":"愛知/29/110","cls":"L1","style":"両","score":51.24,"B":2,"win":0.0},{"n":6,"name":"野口 諭実可","home":"大分/34/102","cls":"L1","style":"追","score":49.63,"B":4,"win":3.3},{"n":7,"name":"向井 円","home":"大阪/33/114","cls":"L1","style":"追","score":47.75,"B":0,"win":0.0}],"result":[1,2,5,3,4,6,7]},
+{"venue":"hiratsuka","no":3,"title":"Ａ級予選","girls":false,"start":"21:20","line":"1-3-6/5-2-4/7","riders":[{"n":1,"name":"金野 俊秋","home":"千葉/43/92","cls":"A1","style":"両","score":87.8,"B":4,"win":19.2},{"n":2,"name":"寺沼 将彦","home":"東京/34/111","cls":"A1","style":"追","score":87.5,"B":0,"win":22.2},{"n":3,"name":"大塚 英伸","home":"静岡/48/82","cls":"A1","style":"追","score":87.33,"B":0,"win":19.0},{"n":4,"name":"関 智晴","home":"新潟/42/89","cls":"A2","style":"追","score":83.95,"B":1,"win":8.6},{"n":5,"name":"福田 海響","home":"東京/21/129","cls":"A2","style":"逃","score":81.84,"B":17,"win":84.2},{"n":6,"name":"浅沼 聖士","home":"静岡/45/87","cls":"A2","style":"追","score":81.17,"B":1,"win":6.8},{"n":7,"name":"井上 嵩","home":"神奈川/37/97","cls":"A2","style":"両","score":79.67,"B":1,"win":3.5}],"result":[5,7,3,1,6,4,2]},
+{"venue":"hiratsuka","no":4,"title":"Ａ級予選","girls":false,"start":"21:40","line":"2-1-3/5-4-6/7","riders":[{"n":1,"name":"土屋 仁","home":"茨城/51/84","cls":"A1","style":"追","score":88.32,"B":0,"win":11.1},{"n":2,"name":"石田 典大","home":"東京/29/123","cls":"A1","style":"逃","score":86.71,"B":6,"win":12.5},{"n":3,"name":"野木 義規","home":"北海道/54/72","cls":"A2","style":"追","score":85.33,"B":0,"win":6.6},{"n":4,"name":"中井 達郎","home":"静岡/52/74","cls":"A1","style":"追","score":85.14,"B":0,"win":11.1},{"n":5,"name":"添田 龍児","home":"神奈川/26/121","cls":"A1","style":"逃","score":84.47,"B":14,"win":16.6},{"n":6,"name":"佐藤 明","home":"静岡/51/77","cls":"A2","style":"追","score":80.7,"B":0,"win":0.0},{"n":7,"name":"佐藤 啓斗","home":"青森/30/119","cls":"A2","style":"逃","score":79.41,"B":6,"win":3.4}],"result":[2,1,6,4,7,5,3]},
+{"venue":"hiratsuka","no":5,"title":"Ａ級予選","girls":false,"start":"22:00","line":"5-1-3/4-2/7-6","riders":[{"n":1,"name":"吉田 元輝","home":"茨城/40/100","cls":"A2","style":"両","score":88.88,"B":0,"win":20.0},{"n":2,"name":"小笠原 昭太","home":"青森/50/76","cls":"A1","style":"追","score":86.22,"B":0,"win":11.1},{"n":3,"name":"野間 司","home":"茨城/40/94","cls":"A2","style":"追","score":85.7,"B":0,"win":8.3},{"n":4,"name":"照井 力斗","home":"岩手/24/121","cls":"A1","style":"逃","score":84.41,"B":5,"win":24.0},{"n":5,"name":"加賀美 智史","home":"山梨/44/87","cls":"A2","style":"両","score":83.03,"B":8,"win":19.3},{"n":6,"name":"栗田 雄矢","home":"静岡/40/96","cls":"A1","style":"追","score":82.0,"B":0,"win":0.0},{"n":7,"name":"鳥海 創","home":"千葉/25/123","cls":"A2","style":"逃","score":79.41,"B":10,"win":4.1}],"result":[3,2,1,6,4,5,7]},
+{"venue":"hiratsuka","no":6,"title":"Ａ級予選","girls":false,"start":"22:20","line":"1-2-6/4-3-5/7","riders":[{"n":1,"name":"矢口 大樹","home":"千葉/38/95","cls":"A1","style":"両","score":88.7,"B":8,"win":12.5},{"n":2,"name":"奥原 亨","home":"神奈川/37/103","cls":"A2","style":"追","score":88.65,"B":1,"win":8.6},{"n":3,"name":"白石 大輔","home":"福島/43/88","cls":"A1","style":"両","score":86.48,"B":0,"win":18.5},{"n":4,"name":"大森 光明","home":"北海道/27/117","cls":"A2","style":"両","score":84.86,"B":1,"win":26.6},{"n":5,"name":"佐藤 謙","home":"栃木/41/90","cls":"A2","style":"追","score":82.29,"B":0,"win":0.0},{"n":6,"name":"鈴木 愼二","home":"神奈川/53/74","cls":"A2","style":"追","score":80.79,"B":0,"win":3.3},{"n":7,"name":"舘 真成","home":"茨城/39/98","cls":"A2","style":"両","score":79.16,"B":2,"win":0.0}],"result":[4,1,2,6,7,5,3]},
+{"venue":"hiratsuka","no":7,"title":"Ａ級予選","girls":false,"start":"22:40","line":"1-2-6/4-3/7-5","riders":[{"n":1,"name":"杉浦 颯太","home":"栃木/21/127","cls":"A2","style":"逃","score":94.32,"B":22,"win":65.3},{"n":2,"name":"佐山 俊樹","home":"埼玉/36/97","cls":"A1","style":"追","score":89.2,"B":0,"win":19.2},{"n":3,"name":"中曽 直彦","home":"千葉/54/74","cls":"A2","style":"追","score":85.73,"B":0,"win":8.3},{"n":4,"name":"田中 誇士","home":"静岡/33/103","cls":"A2","style":"両","score":84.95,"B":2,"win":25.0},{"n":5,"name":"小松 剛之","home":"宮城/52/79","cls":"A2","style":"両","score":84.15,"B":0,"win":19.2},{"n":6,"name":"佐藤 政利","home":"新潟/44/91","cls":"A2","style":"追","score":83.5,"B":0,"win":4.1},{"n":7,"name":"佐々木 祐太","home":"岩手/26/123","cls":"A1","style":"逃","score":79.28,"B":6,"win":4.5}],"result":[1,2,6,7,5,3,4]},
+{"venue":"hiratsuka","no":8,"title":"Ａ級予選","girls":false,"start":"23:00","line":"1-2/7-5/4-3-6","riders":[{"n":1,"name":"邊見 竜馬","home":"福島/24/127","cls":"A2","style":"逃","score":94.9,"B":17,"win":68.1},{"n":2,"name":"大崎 和也","home":"青森/39/92","cls":"A1","style":"追","score":87.74,"B":0,"win":7.4},{"n":3,"name":"望月 紀男","home":"静岡/49/79","cls":"A2","style":"追","score":85.15,"B":0,"win":11.5},{"n":4,"name":"田頭 寛之","home":"千葉/38/109","cls":"A1","style":"両","score":83.23,"B":5,"win":11.1},{"n":5,"name":"小玉 勇一","home":"埼玉/32/113","cls":"A2","style":"両","score":82.76,"B":6,"win":12.0},{"n":6,"name":"松山 正和","home":"静岡/55/76","cls":"A2","style":"追","score":79.85,"B":1,"win":3.5},{"n":7,"name":"助川 翔太郎","home":"埼玉/30/123","cls":"A1","style":"逃","score":79.25,"B":3,"win":0.0}],"result":[]},
+{"venue":"hiratsuka","no":9,"title":"Ａ級初日特選","girls":false,"start":"23:20","line":"1-2-4/7-3-5/6","riders":[{"n":1,"name":"坂本 紘規","home":"青森/30/117","cls":"A1","style":"逃","score":95.08,"B":7,"win":37.5},{"n":2,"name":"三浦 雄大","home":"宮城/40/98","cls":"A1","style":"追","score":92.82,"B":0,"win":13.7},{"n":3,"name":"馬場 和広","home":"埼玉/35/98","cls":"A1","style":"両","score":92.08,"B":3,"win":20.0},{"n":4,"name":"三澤 康人","home":"宮城/41/91","cls":"A1","style":"追","score":91.71,"B":0,"win":7.1},{"n":5,"name":"平石 浩之","home":"茨城/49/87","cls":"A1","style":"追","score":91.35,"B":0,"win":25.0},{"n":6,"name":"小菅 誠","home":"神奈川/46/90","cls":"A1","style":"追","score":90.86,"B":0,"win":0.0},{"n":7,"name":"西村 剛","home":"新潟/27/125","cls":"A1","style":"逃","score":90.6,"B":18,"win":33.3}],"result":[]}]};
+/*END*/
+const VENUES={tamano:{name:"玉野",straight:47.9},hiratsuka:{name:"平塚",straight:54.2}};
+const COL={1:["#fff","#111"],2:["#000","#fff"],3:["#e0282e","#fff"],4:["#2166d1","#fff"],5:["#ffd91a","#111"],6:["#188a42","#fff"],7:["#ff8fbd","#111"],8:["#ff7f1f","#111"],9:["#8a3fc0","#fff"]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const car=n=>`<span class="car" style="background:${COL[n][0]};color:${COL[n][1]};box-shadow:0 0 0 1px #56657a">${n}</span>`;
+const blank=(venue,no)=>({venue,no,title:"出走表未取得(手入力)",blank:true,line:"",riders:[1,2,3,4,5,6,7].map(n=>({n,name:"",style:"両",score:null,win:null,B:null}))});
+let venue="tamano",no=1,race=null,anim=0;
+const key=()=>`keirin:${DATA.date}:${venue}:${no}`;
+const list=v=>{const r=DATA.races.filter(x=>x.venue===v);return r.length?r:Array.from({length:7},(_,i)=>blank(v,i+1))};
+const nextNo=()=>(list(venue).find(r=>!r.result?.length)||list(venue)[0]).no;
+const original=()=>list(venue).find(r=>r.no===no);
+function load(){
+  if(!original())no=list(venue)[0].no;
+  race=structuredClone(original());
+  try{const s=JSON.parse(localStorage.getItem(key()));if(s){race.line=s.line;race.riders=s.riders}}catch{}
+  draw();
+}
+function save(){try{localStorage.setItem(key(),JSON.stringify({line:race.line,riders:race.riders}))}catch{}clearOut()}
+function clearOut(){cancelAnimationFrame(anim);$("out").innerHTML="";$("raceBox").hidden=true;$("err").textContent=""}
+function draw(){
+  clearOut();
+  const [y,m,d]=DATA.date.split("-");
+  $("sub").textContent=`${y}年${+m}月${+d}日`+(DATA.updated?` ・ 出走表取得 ${DATA.updated}`:"");
+  $("venues").innerHTML=Object.entries(VENUES).map(([k,v])=>`<button data-v="${k}" aria-pressed="${k===venue}">${v.name}</button>`).join("");
+  $("races").innerHTML=list(venue).map(r=>`<button data-r="${r.no}" aria-pressed="${r.no===no}">${r.no}R</button>`).join("");
+  $("title").textContent=`${VENUES[venue].name} ${no}R ${race.title||""}`;
+  $("info").innerHTML=[race.start&&`発走 ${esc(race.start)}`,race.dist&&`${race.dist}m`,`400mバンク・みなし直線 ${VENUES[venue].straight}m`].filter(Boolean).join(" ・ ")+(race.result?.length?`<details><summary>結果を見る(確定済み)</summary>${race.result.map(car).join("")}</details>`:"");
+  const inp=(i,f,l)=>`<td><input class="num" type="number" step="any" min="0" data-i="${i}" data-f="${f}" aria-label="${race.riders[i].n}番車 ${l}" value="${esc(race.riders[i][f])}"></td>`;
+  $("entry").innerHTML="<tr><th>車</th><th>選手</th><th>競走得点</th><th>脚質</th><th>B回数</th><th>勝率%</th></tr>"+race.riders.map((r,i)=>`<tr><td>${car(r.n)}</td><td><input class="nm" data-i="${i}" data-f="name" aria-label="${r.n}番車 選手名" value="${esc(r.name)}"><div class="mut">${esc([r.home,r.cls].filter(Boolean).join(" "))}</div></td>${inp(i,"score","競走得点")}<td><select data-i="${i}" data-f="style" aria-label="${r.n}番車 脚質">${["逃","両","追"].map(s=>`<option${s===r.style?" selected":""}>${s}</option>`).join("")}</select></td>${inp(i,"B","B回数")}${inp(i,"win","勝率")}</tr>`).join("");
+  $("line").value=race.line||"";$("hint").textContent=race.girls?"ガールズはラインを組まないため、全員単騎として計算します。":"「-」が同じライン、「/」がラインの区切り。前から順に入力します。書かなかった車番は単騎になります。";
+}
+function parseLine(){
+  const have=new Set(race.riders.map(r=>r.n)),seen=new Set();
+  const text=(race.line||"").normalize("NFKC").replace(/\s/g,"");
+  if(text&&!/^\d([-\/]\d)*$/.test(text))throw Error("並びは「1-5/2-7-4/3-6」の形で入力してください。");
+  const ls=text?text.split("/").map(l=>l.split("-").map(Number)):[];
+  for(const n of ls.flat()){if(!have.has(n))throw Error(`並びの${n}番は出走表にありません。`);if(seen.has(n))throw Error(`並びに${n}番が重複しています。`);seen.add(n)}
+  for(const n of have)if(!seen.has(n))ls.push([n]);
+  return ls;
+}
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function prepare(){
+  const lines=parseLine(),known=race.riders.filter(r=>+r.score>0);
+  if(known.length<race.riders.length)throw Error("全員の競走得点を入力してください。");
+  const mean=known.reduce((a,r)=>a+ +r.score,0)/known.length;
+  const R={};
+  for(const r of race.riders){
+    const s=(r.score-mean)/5;                       // 5点差 = 1単位
+    const w=r.win==null||r.win===""?0:(Math.min(+r.win,70)-14)/40;
+    R[r.n]={base:s*.6+w*.35,attack:s*.35+({逃:.9,両:.3,追:-.7}[r.style]||0)+Math.min(+r.B||0,15)*.04};
+  }
+  return{lines,R,long:(VENUES[venue].straight-50)/10};
+}
+function runOnce({lines,R,long}){
+  const p={},role={};let lead=0,best=-1e9;
+  lines.forEach((l,i)=>{const a=R[l[0]].attack+(l.length-1)*.2+gauss()*.9;if(a>best){best=a;lead=i}});
+  const L=R[lines[lead][0]];
+  lines.forEach((l,i)=>{
+    const shared=gauss()*.4;
+    // 主導権を取れなかったラインは、先頭の力差に応じて捲りが決まる
+    const hit=i!==lead&&Math.random()<1/(1+Math.exp(.9-(R[l[0]].base-L.base)-.3*R[l[0]].attack));
+    l.forEach((n,k)=>{
+      const bonus=i===lead?[.2-long*.25,.45+long*.25,.05][k]??-.3:hit?[.6,.4,-.05][k]??-.35:[-.15,-.1,-.3][k]??-.5;
+      p[n]=R[n].base+bonus+shared+gauss()*1.1;
+      role[n]=i===lead?(k?"差し":"逃げ"):(k||!hit?"差し":"捲り");
+    });
+  });
+  const order=Object.keys(p).map(Number).sort((a,b)=>p[b]-p[a]);
+  return{order,p,lead:lines[lead],how:role[order[0]]};
+}
+function simulate(){
+  const m=prepare(),N=10000,c={},ex={},tri={},trio={},how={},add=(o,k)=>o[k]=(o[k]||0)+1;
+  race.riders.forEach(r=>c[r.n]=[0,0,0]);
+  for(let i=0;i<N;i++){
+    const{order:o,how:h}=runOnce(m);
+    o.slice(0,3).forEach((n,k)=>{for(let j=k;j<3;j++)c[n][j]++});
+    add(ex,o.slice(0,2).join("-"));add(tri,o.slice(0,3).join("-"));add(trio,o.slice(0,3).sort((a,b)=>a-b).join("-"));add(how,h);
+  }
+  const pc=x=>(x/N*100).toFixed(1)+"%";
+  const top=(o,t,k)=>`<section><h2>${t}</h2><table><tr><th>買い目</th><th>確率</th><th>損益分岐オッズ</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([q,v])=>`<tr><td>${q.split("-").map(car).join("")}</td><td>${pc(v)}</td><td>${(N/v).toFixed(1)}倍</td></tr>`).join("")}</table></section>`;
+  const rs=[...race.riders].sort((a,b)=>c[b.n][0]-c[a.n][0]);
+  $("out").innerHTML=`<section><h2>着順の確率</h2><div class="scroll"><table><tr><th>車</th><th>選手</th><th>1着</th><th></th><th>2着以内</th><th>3着以内</th></tr>${rs.map(r=>`<tr><td>${car(r.n)}</td><td>${esc(r.name)}</td><td>${pc(c[r.n][0])}</td><td><div class="track"><div class="bar" style="width:${c[r.n][0]/N*100}%"></div></div></td><td>${pc(c[r.n][1])}</td><td>${pc(c[r.n][2])}</td></tr>`).join("")}</table></div><p class="mut">決まり手: ${["逃げ","捲り","差し"].map(h=>`${h} ${pc(how[h]||0)}`).join(" / ")}</p></section><div class="grid">${top(tri,"3連単 上位8点",8)}${top(trio,"3連複 上位5点",5)}${top(ex,"2車単 上位5点",5)}</div><p class="mut">実際のオッズが損益分岐オッズより高ければ、このモデル上は割安です。</p>`;
+}
+function play(){
+  const m=prepare(),r=runOnce(m);cancelAnimationFrame(anim);
+  $("raceBox").hidden=false;$("replay").textContent="";$("raceBox").scrollIntoView({behavior:"smooth",block:"center"});
+  const start=[...m.lines.filter(l=>l!==r.lead).flat(),...r.lead],jan=[...r.lead,...m.lines.filter(l=>l!==r.lead).flat()];
+  const best=r.p[r.order[0]],g=$("cv").getContext("2d"),X=1000,Y=520,S=440,H=330,rad=H/2,P=2*S+Math.PI*H;
+  const pos=(s,off)=>{ // ホームストレッチのゴール線を0とする左回り
+    s=((s+S*.85)%P+P)%P;const q=rad+off,cx=X/2,cy=Y/2;
+    if(s<S)return[cx-S/2+s,cy+q];s-=S;
+    if(s<Math.PI*rad){const a=Math.PI/2-s/rad;return[cx+S/2+q*Math.cos(a),cy+q*Math.sin(a)]}s-=Math.PI*rad;
+    if(s<S)return[cx+S/2-s,cy-q];s-=S;const a=-Math.PI/2-s/rad;return[cx-S/2+q*Math.cos(a),cy+q*Math.sin(a)]};
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+  const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,T=13000;let t0;
+  function frame(t){
+    t0??=t;const u=calm?1:Math.min(1,(t-t0)/T),dist=P*2*(u*.8+u*u*.2);
+    g.clearRect(0,0,X,Y);
+    const oval=(off,w,col)=>{g.beginPath();for(let s=0;s<=P;s+=8){const[a,b]=pos(s,off);s?g.lineTo(a,b):g.moveTo(a,b)}g.closePath();g.lineWidth=w;g.strokeStyle=col;g.stroke()};
+    oval(24,80,"#46525f");oval(-10,3,"#fff");oval(2,2,"#e0282e");
+    g.beginPath();g.moveTo(...pos(0,-16));g.lineTo(...pos(0,64));g.lineWidth=5;g.strokeStyle="#fff";g.stroke();
+    g.fillStyle="#9fb0c2";g.font="26px sans-serif";g.textAlign="center";g.textBaseline="middle";
+    g.fillText(u>=1?"ゴール":dist>P*1.0?"最終周回":"打鐘前後",X/2,Y/2);
+    for(const n of [...r.order].reverse()){
+      const a=ease(u/.45),b=ease((u-.55)/.45);
+      const mid=start.indexOf(n)*(1-a)+jan.indexOf(n)*a;
+      const gap=mid*34*(1-b)+Math.min(260,(best-r.p[n])*45+r.order.indexOf(n)*12)*b;
+      const out=6+(Math.sin(a*Math.PI)*(r.lead.includes(n)?32:0))+Math.sin(b*Math.PI)*Math.max(0,jan.indexOf(n)-r.order.indexOf(n))*11+b*(r.order.indexOf(n)%3)*14;
+      const[x,y]=pos(dist-gap,out);
+      g.beginPath();g.arc(x,y,16,0,7);g.fillStyle=COL[n][0];g.fill();g.lineWidth=2;g.strokeStyle=n===2?"#fff":"#10151c";g.stroke();
+      g.fillStyle=COL[n][1];g.font="bold 20px sans-serif";g.fillText(n,x,y+1);
+    }
+    if(u<1)anim=requestAnimationFrame(frame);
+    else $("replay").innerHTML=`<span>着順</span><span>${r.order.map(car).join("")}</span><span>決まり手 ${r.how}</span>`;
+  }
+  anim=requestAnimationFrame(frame);
+}
+const guard=f=>()=>{$("err").textContent="";try{f()}catch(e){$("err").textContent=e.message}};
+$("sim").onclick=guard(simulate);$("play").onclick=guard(play);
+$("venues").onclick=e=>{const b=e.target.closest("[data-v]");if(b){venue=b.dataset.v;no=nextNo();load()}};
+$("races").onclick=e=>{const b=e.target.closest("[data-r]");if(b){no=+b.dataset.r;load()}};
+$("entry").oninput=e=>{const{i,f}=e.target.dataset;if(f){race.riders[i][f]=e.target.type==="number"?(e.target.value===""?null:+e.target.value):e.target.value;save()}};
+$("line").oninput=e=>{race.line=e.target.value;save()};
+$("reset").onclick=()=>{try{localStorage.removeItem(key())}catch{}load()};
+no=nextNo();load();
+</script></body></html>

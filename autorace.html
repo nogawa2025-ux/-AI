@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オートレースシミュレーター 飯塚8R</title>
+<meta name="claude:search" content="飯塚オートレース2026年12月31日8R優勝戦のシミュレーター。試走タイム、ハンデ、偏差、スタートを変えて1万回計算し、着順の確率と買い目を見る。6周のレース再生つき。濃い色の画面。">
+<style>
+:root{--bg:#10151c;--card:#1a222d;--line:#2e3a48;--tx:#e9eef4;--mut:#9fb0c2;--ac:#ffb938}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:920px;margin:auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+.mut{color:var(--mut);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button{cursor:pointer}button[aria-pressed=true],.go{background:var(--ac);color:#1b1300;border-color:var(--ac);font-weight:700}
+:focus-visible{outline:2px solid #7cc4ff;outline-offset:2px}
+section{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{color:var(--mut);font-weight:500;font-size:12px;text-align:left;white-space:nowrap}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line)}td{white-space:nowrap}
+td input,td select{padding:4px 6px;background:var(--bg);border-radius:6px}
+.num{width:68px}.nm{width:120px}
+.car{display:inline-block;width:24px;height:24px;line-height:24px;border-radius:5px;text-align:center;font-weight:700;font-size:14px;margin-right:2px}
+.bar{height:8px;border-radius:4px;background:var(--ac);min-width:1px}
+.track{width:120px;background:var(--bg);border-radius:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.grid section{margin:0}
+canvas{width:100%;display:block;background:#0c1116;border-radius:8px}
+#line{flex:1;min-width:180px}.err{color:#ff9d8f}
+</style></head><body><main>
+<h1>オートレースシミュレーター</h1><div class="mut">2026年12月31日 飯塚8R 優勝戦 ・ 3100m(6周) ・ 発走23:46 ・ 雨 走路温度9℃ ・ 23:33取得</div>
+<section><div class="row"><label for="road">走路</label><select id="road"><option value="wet">湿走路</option><option value="dry">良走路</option></select><button id="reset">元に戻す</button></div>
+<div class="scroll"><table id="entry"></table></div>
+<p class="mut">偏差は「競走タイム − 試走タイム」です。湿走路は今開催の雨のレースから推定した値、良走路は公式の偏差です。走路を良に変えるときは、試走タイムも入れ直してください。</p>
+<div class="err" id="err" role="alert"></div>
+<div class="row"><button class="go" id="sim">1万回シミュレーション</button><button id="play">1レース再生</button></div></section>
+<section id="raceBox" hidden><h2>レース再生</h2><canvas id="cv" width="1000" height="520"></canvas><div class="row" id="replay" aria-live="polite"></div></section>
+<div id="out" aria-live="polite"></div>
+<p class="mut">試走タイム・偏差・ハンデ・平均スタート・2連対率から計算する簡易モデルです。係数は目安で、過去成績での検証はしていません。落車・反則・雨の強さの変化は考慮していません。的中を保証するものではありません。車券は20歳以上、余裕のある範囲で。</p>
+<p class="mut">データ: オートレース公式(autorace.jp)</p></main>
+<script>
+const BASE=[
+{n:1,name:"藤井 真弘",info:"38期 B-80",h:0,trial:3.60,wet:.067,dry:.093,st:.10,r2:50},
+{n:2,name:"竹谷 隆",info:"23期 A-65",h:20,trial:3.55,wet:.080,dry:.092,st:.15,r2:60},
+{n:3,name:"内山 雄介",info:"30期 A-86",h:20,trial:3.60,wet:.064,dry:.093,st:.13,r2:50},
+{n:4,name:"石本 圭耶",info:"34期 A-34",h:30,trial:3.54,wet:.088,dry:.066,st:.14,r2:55.6},
+{n:5,name:"木山 優輝",info:"33期 A-20",h:30,trial:3.58,wet:.080,dry:.083,st:.17,r2:50},
+{n:6,name:"滝下 隼平",info:"28期 A-29",h:30,trial:3.57,wet:.074,dry:.088,st:.15,r2:20},
+{n:7,name:"篠原 睦",info:"26期 S-18",h:30,trial:3.57,wet:.075,dry:.079,st:.14,r2:100}];
+const COL={1:["#fff","#111"],2:["#000","#fff"],3:["#e0282e","#fff"],4:["#2166d1","#fff"],5:["#ffd91a","#111"],6:["#188a42","#fff"],7:["#ff7f1f","#111"]};
+const DIST=3100,LAP=500,KEY="auto:2026-12-31:iizuka:8",$=i=>document.getElementById(i);
+const car=n=>`<span class="car" style="background:${COL[n][0]};color:${COL[n][1]};box-shadow:0 0 0 1px #56657a">${n}</span>`;
+let R=structuredClone(BASE),road="wet",anim=0;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){R=s.R;road=s.road}}catch{}
+function clear(){cancelAnimationFrame(anim);$("out").innerHTML="";$("raceBox").hidden=true;$("err").textContent=""}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({R,road}))}catch{}clear()}
+function draw(){clear();$("road").value=road;const f=[["trial","試走"],[road,"偏差"],["h","ハンデm"],["st","平均ST"],["r2","2連率%"]];
+$("entry").innerHTML="<tr><th>車</th><th>選手</th>"+f.map(x=>`<th>${x[1]}</th>`).join("")+"</tr>"+R.map((r,i)=>`<tr><td>${car(r.n)}</td><td>${r.name}<div class="mut">${r.info}</div></td>${f.map(x=>`<td><input class="num" type="number" step="any" data-i="${i}" data-f="${x[0]}" aria-label="${r.n}番車 ${x[1]}" value="${r[x[0]]??""}"></td>`).join("")}</tr>`).join("")}
+const gauss=()=>Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(2*Math.PI*Math.random());
+function check(){for(const r of R)for(const f of["trial",road,"h","st","r2"])if(!Number.isFinite(r[f]))throw Error(`${r.n}番の数字が空いています。`);
+for(const r of R)if(r.trial<3||r.trial>4.5)throw Error(`${r.n}番の試走タイムは3.00〜4.50で入力してください。`)}
+function runOnce(){
+  const sd=road==="wet"?.024:.016; // 100mあたりの秒のばらつき
+  const x=R.map(r=>{const t=r.trial+r[road]-.02*(r.r2-50)/50+gauss()*sd,st=Math.max(0,r.st+gauss()*.07);
+    return{n:r.n,h:r.h,st,run:t*(DIST+r.h)/100}});
+  for(const a of x)a.raw=a.run+a.st;
+  // 前から出た車を抜くたびに時間を失う
+  for(const a of x)a.t=a.raw+.08*x.filter(b=>b.h<a.h&&b.raw>a.raw).length;
+  return x.sort((a,b)=>a.t-b.t)}
+function simulate(){check();const N=10000,c={},ex={},tri={},trio={},add=(o,k)=>o[k]=(o[k]||0)+1;R.forEach(r=>c[r.n]=[0,0,0]);
+for(let i=0;i<N;i++){const o=runOnce().map(x=>x.n);for(let k=0;k<3;k++)for(let j=k;j<3;j++)c[o[k]][j]++;add(ex,o.slice(0,2).join("-"));add(tri,o.slice(0,3).join("-"));add(trio,o.slice(0,3).sort((a,b)=>a-b).join("-"))}
+const pc=x=>(x/N*100).toFixed(1)+"%";
+const top=(o,t,k)=>`<section><h2>${t}</h2><table><tr><th>買い目</th><th>確率</th><th>損益分岐オッズ</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,k).map(([q,v])=>`<tr><td>${q.split("-").map(car).join("")}</td><td>${pc(v)}</td><td>${(N/v).toFixed(1)}倍</td></tr>`).join("")}</table></section>`;
+$("out").innerHTML=`<section><h2>着順の確率</h2><div class="scroll"><table><tr><th>車</th><th>選手</th><th>1着</th><th></th><th>2着以内</th><th>3着以内</th></tr>${[...R].sort((a,b)=>c[b.n][0]-c[a.n][0]).map(r=>`<tr><td>${car(r.n)}</td><td>${r.name}</td><td>${pc(c[r.n][0])}</td><td><div class="track"><div class="bar" style="width:${c[r.n][0]/N*100}%"></div></div></td><td>${pc(c[r.n][1])}</td><td>${pc(c[r.n][2])}</td></tr>`).join("")}</table></div></section><div class="grid">${top(tri,"3連単 上位8点",8)}${top(trio,"3連複 上位5点",5)}${top(ex,"2連単 上位5点",5)}</div><p class="mut">実際のオッズが損益分岐オッズより高ければ、このモデル上は割安です。</p>`}
+function play(){check();const x=runOnce();cancelAnimationFrame(anim);$("raceBox").hidden=false;$("replay").textContent="";$("raceBox").scrollIntoView({behavior:"smooth",block:"center"});
+const g=$("cv").getContext("2d"),X=1000,Y=520,S=440,H=330,q0=H/2,P=2*S+Math.PI*H;
+const pos=(m,off)=>{let s=((m/LAP*P+S*.85)%P+P)%P;const q=q0+off,cx=X/2,cy=Y/2;if(s<S)return[cx-S/2+s,cy+q];s-=S;if(s<Math.PI*q0){const a=Math.PI/2-s/q0;return[cx+S/2+q*Math.cos(a),cy+q*Math.sin(a)]}s-=Math.PI*q0;if(s<S)return[cx+S/2-s,cy-q];s-=S;const a=-Math.PI/2-s/q0;return[cx-S/2+q*Math.cos(a),cy+q*Math.sin(a)]};
+const win=x[0].t,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;let t0;
+function frame(now){t0??=now;const t=calm?win:Math.min(win,(now-t0)/1000*8);g.clearRect(0,0,X,Y);
+const oval=(off,w,col)=>{g.beginPath();for(let i=0;i<=200;i++){const[a,b]=pos(i/200*LAP,off);i?g.lineTo(a,b):g.moveTo(a,b)}g.lineWidth=w;g.strokeStyle=col;g.stroke()};
+oval(24,80,"#46525f");oval(-14,3,"#fff");g.beginPath();g.moveTo(...pos(0,-16));g.lineTo(...pos(0,64));g.lineWidth=5;g.strokeStyle="#fff";g.stroke();
+const at=x.map(r=>({n:r.n,m:-DIST-r.h+(DIST+r.h)*Math.max(0,t-r.st)/(r.t-r.st)}));at.sort((a,b)=>b.m-a.m);
+g.fillStyle="#9fb0c2";g.font="26px sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(t>=win?"ゴール":`残り ${Math.max(1,Math.ceil(-at[0].m/LAP))}周`,X/2,Y/2);
+[...at].reverse().forEach(r=>{const[a,b]=pos(r.m,2+r.n%3*18);g.beginPath();g.arc(a,b,15,0,7);g.fillStyle=COL[r.n][0];g.fill();g.lineWidth=2;g.strokeStyle=r.n===2?"#fff":"#10151c";g.stroke();g.fillStyle=COL[r.n][1];g.font="bold 20px sans-serif";g.fillText(r.n,a,b+1)});
+if(t<win)anim=requestAnimationFrame(frame);else $("replay").innerHTML=`<span>着順</span><span>${x.map(r=>car(r.n)).join("")}</span>`}
+anim=requestAnimationFrame(frame)}
+const guard=f=>()=>{$("err").textContent="";try{f()}catch(e){$("err").textContent=e.message}};
+$("sim").onclick=guard(simulate);$("play").onclick=guard(play);
+$("entry").oninput=e=>{const{i,f}=e.target.dataset;R[i][f]=e.target.value===""?null:+e.target.value;save()};
+$("road").onchange=e=>{road=e.target.value;save();draw()};
+$("reset").onclick=()=>{R=structuredClone(BASE);road="wet";try{localStorage.removeItem(KEY)}catch{}draw()};
+draw();
+</script></body></html>
